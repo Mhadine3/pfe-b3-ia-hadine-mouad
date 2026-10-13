@@ -5,9 +5,8 @@ Doc : https://eodhd.com/financial-apis/api-for-historical-data-and-volumes
 Sans clé, le jeton "demo" fonctionne sur quelques tickers (ex. AAPL.US).
 """
 import pandas as pd
-import requests
 
-from .common import HEADERS, N, TIMEOUT, env
+from .common import N, TIMEOUT, env, session
 
 BASE = "https://eodhd.com/api/eod/{ticker}"
 
@@ -15,10 +14,9 @@ BASE = "https://eodhd.com/api/eod/{ticker}"
 def fetch(ticker: str | None = None) -> pd.DataFrame:
     token = env("EODHD_API_KEY", "demo")
     ticker = ticker or env("EODHD_TICKER", "AAPL.US")  # ex. TTE.PA, XLE.US
-    r = requests.get(
+    r = session().get(
         BASE.format(ticker=ticker),
         params={"api_token": token, "fmt": "json", "order": "d"},
-        headers=HEADERS,
         timeout=TIMEOUT,
     )
     r.raise_for_status()

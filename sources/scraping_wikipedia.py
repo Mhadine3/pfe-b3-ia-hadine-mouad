@@ -8,10 +8,9 @@ import io
 import urllib.robotparser
 
 import pandas as pd
-import requests
 from bs4 import BeautifulSoup
 
-from .common import HEADERS, N, TIMEOUT, UA
+from .common import N, TIMEOUT, UA, session
 
 BASE = "https://en.wikipedia.org"
 PAGES = {
@@ -20,7 +19,7 @@ PAGES = {
     "Euro Stoxx 50": "/wiki/EURO_STOXX_50",
 }
 
-_robots = urllib.robotparser.RobotFileParser(f"{BASE}/robots.txt")
+_robots = urllib.robotparser.RobotFileParser()
 
 
 def _find(cols: list[str], *keys: str) -> str | None:
@@ -37,7 +36,7 @@ def scrape_index(indice: str, path: str) -> pd.DataFrame:
     if not _robots.can_fetch(UA, url):
         raise PermissionError(f"robots.txt interdit {url}")
 
-    r = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+    r = _http.get(url, timeout=TIMEOUT)
     r.raise_for_status()
     soup = BeautifulSoup(r.text, "html.parser")
 
@@ -63,8 +62,19 @@ def scrape_index(indice: str, path: str) -> pd.DataFrame:
     raise RuntimeError(f"aucun tableau de composition trouvé sur {url}")
 
 
+_http = session()
+
+
+def _load_robots() -> None:
+    # On télécharge robots.txt avec notre User-Agent : urllib utilise celui de Python,
+    # que Wikipedia refuse (403), ce qui ferait croire que tout est interdit.
+    r = _http.get(f"{BASE}/robots.txt", timeout=TIMEOUT)
+    r.raise_for_status()
+    _robots.parse(r.text.splitlines())
+
+
 def fetch() -> pd.DataFrame:
-    _robots.read()
+    _load_robots()
     univers = pd.concat(
         [scrape_index(indice, path) for indice, path in PAGES.items()],
         ignore_index=True,

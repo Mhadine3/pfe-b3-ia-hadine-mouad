@@ -7,9 +7,7 @@ Les fichiers sont téléchargés une fois puis gardés dans data/raw/.
 from pathlib import Path
 
 import pandas as pd
-import requests
-
-from .common import HEADERS, N, TIMEOUT
+from .common import N, TIMEOUT, session
 
 RAW = Path(__file__).resolve().parent.parent / "data" / "raw"
 
@@ -32,7 +30,7 @@ def _download(url: str, name: str) -> Path:
     RAW.mkdir(parents=True, exist_ok=True)
     path = RAW / name
     if not path.exists():
-        r = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+        r = session().get(url, timeout=TIMEOUT)
         r.raise_for_status()
         path.write_bytes(r.content)
     return path

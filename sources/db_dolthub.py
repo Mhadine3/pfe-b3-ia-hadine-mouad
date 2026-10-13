@@ -4,15 +4,14 @@ Base publique externe de cours d'actions US, interrogée en SQL via l'API de Dol
 Alternative locale : `dolt clone post-no-preference/stocks` puis `dolt sql -q "..."`.
 """
 import pandas as pd
-import requests
 
-from .common import HEADERS, N, TIMEOUT, env
+from .common import N, TIMEOUT, env, session
 
 API = "https://www.dolthub.com/api/v1alpha1/post-no-preference/stocks/master"
 
 
 def query(sql: str) -> pd.DataFrame:
-    r = requests.get(API, params={"q": sql}, headers=HEADERS, timeout=TIMEOUT)
+    r = session().get(API, params={"q": sql}, timeout=TIMEOUT)
     r.raise_for_status()
     data = r.json()
     if data.get("query_execution_status") not in (None, "Success", "RowLimit"):
@@ -25,12 +24,14 @@ def fetch(symbol: str | None = None) -> pd.DataFrame:
     sql = f"""
         SELECT `date`, act_symbol, `open`, high, low, `close`, volume
         FROM ohlcv
-        WHERE act_symbol = '{symbol}'
+        WHERE `date` >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+          AND act_symbol = '{symbol}'
         ORDER BY `date` DESC
         LIMIT {N}
     """
+    # Le filtre sur `date` (début de la clé primaire) évite de parcourir toute la table.
     df = query(sql)
-    print(f"   requête SQL sur la table ohlcv, symbole {symbol}")
+    print(f"   requête SQL sur la table ohlcv, symbole {symbol}, 30 derniers jours")
     return df
 
 
