@@ -49,6 +49,7 @@ sources/
 docs/
   fiche_sources.md            fiche de sources
   modele_donnees.md           modèle Merise (MCD, MLD) et règles d'agrégation
+  mcd.png, mld.png            schémas du MCD et du MLD (aussi en SVG et HTML)
   veille.md                   entrées de veille hebdomadaires
 ```
 
@@ -97,7 +98,21 @@ python aggregate.py univers macro dataset    # seulement certaines étapes
 
 Étapes : `univers`, `macro`, `dolthub`, `eodhd`, `gdelt`, `dataset`. Le script est relançable : il reprend où il s'était arrêté et ne crée pas de doublon. Chaque exécution est tracée dans `execution_chargement` (lignes lues, rejetées par motif, écrites). La table finale pour le modèle est `dataset_quotidien`.
 
-Modèle et règles : [`docs/modele_donnees.md`](docs/modele_donnees.md).
+## Modèle de données (Merise)
+
+Détail des entités, des cardinalités et des règles d'agrégation : [`docs/modele_donnees.md`](docs/modele_donnees.md). Le modèle physique est [`db/schema.sql`](db/schema.sql).
+
+### Modèle conceptuel (MCD)
+
+15 entités et 16 associations.
+
+![MCD Merise : 15 entités reliées par 16 associations, avec leurs cardinalités](docs/mcd.png)
+
+### Modèle logique (MLD)
+
+16 tables et 17 clés étrangères. L'association n,n APPARTENIR_À devient la table `composition_indice`.
+
+![MLD : 16 tables, chaque flèche va d'une clé étrangère vers la table référencée](docs/mld.png)
 
 ## API REST
 
