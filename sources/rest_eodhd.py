@@ -11,22 +11,29 @@ from .common import N, TIMEOUT, env, session
 BASE = "https://eodhd.com/api/eod/{ticker}"
 
 
-def fetch(ticker: str | None = None) -> pd.DataFrame:
-    token = env("EODHD_API_KEY", "demo")
-    ticker = ticker or env("EODHD_TICKER", "AAPL.US")  # ex. TTE.PA, XLE.US
-    r = session().get(
-        BASE.format(ticker=ticker),
-        params={"api_token": token, "fmt": "json", "order": "d"},
-        timeout=TIMEOUT,
-    )
+def fetch_historique(ticker: str, depuis: str | None = None) -> pd.DataFrame:
+    """Tous les cours d'un ticker, éventuellement à partir d'une date (AAAA-MM-JJ)."""
+    params = {"api_token": env("EODHD_API_KEY", "demo"), "fmt": "json", "order": "d"}
+    if depuis:
+        params["from"] = depuis
+    r = session().get(BASE.format(ticker=ticker), params=params, timeout=TIMEOUT)
     r.raise_for_status()
     data = r.json()
-    if not isinstance(data, list) or not data:
+    if not isinstance(data, list):
         raise RuntimeError(f"réponse inattendue de l'API : {str(data)[:200]}")
 
     df = pd.DataFrame(data)
     df.insert(0, "ticker", ticker)
-    df["date"] = pd.to_datetime(df["date"])
+    if not df.empty:
+        df["date"] = pd.to_datetime(df["date"])
+    return df
+
+
+def fetch(ticker: str | None = None) -> pd.DataFrame:
+    ticker = ticker or env("EODHD_TICKER", "AAPL.US")  # ex. TTE.PA, XLE.US
+    df = fetch_historique(ticker)
+    if df.empty:
+        raise RuntimeError(f"aucune donnée renvoyée pour {ticker}")
     print(f"   volume renvoyé : {len(df):,} jours de cotation pour {ticker}")
     return df.sort_values("date", ascending=False).head(N).reset_index(drop=True)
 

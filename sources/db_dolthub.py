@@ -12,6 +12,8 @@ from .common import N, TIMEOUT, env, session
 
 API = "https://www.dolthub.com/api/v1alpha1/post-no-preference/stocks/master"
 ESSAIS = 4  # le serveur DoltHub coupe parfois une requête trop lente : on réessaie
+LIMITE_API = 1000  # l'API tronque silencieusement au-delà (statut "RowLimit")
+TAILLE_LOT = 20  # symboles par requête pour les splits et dividendes
 
 
 def query(sql: str) -> pd.DataFrame:
@@ -31,6 +33,54 @@ def query(sql: str) -> pd.DataFrame:
             continue
         raise RuntimeError(message)
     raise RuntimeError("DoltHub n'a pas répondu après plusieurs essais")
+
+
+def _liste(symboles: list[str]) -> str:
+    return ", ".join(f"'{s}'" for s in symboles)
+
+
+def fetch_jour(jour: str, symboles: list[str]) -> pd.DataFrame:
+    """Cours d'une journée. Une requête par date : la clé primaire (date, act_symbol)
+    répond en quelques secondes, là où une plage longue sur un symbole dépasse le délai."""
+    df = query(f"""
+        SELECT `date`, act_symbol, `open`, high, low, `close`, volume
+        FROM ohlcv
+        WHERE `date` = '{jour}' AND act_symbol IN ({_liste(symboles)})
+    """)
+    if len(df) >= LIMITE_API:
+        raise RuntimeError(f"réponse tronquée à {LIMITE_API} lignes pour le {jour}")
+    return df
+
+
+def fetch_evenements(symboles: list[str], depuis: str) -> pd.DataFrame:
+    """Splits et dividendes : symbole, date, type (split/dividende), valeur."""
+    frames = []
+    for i in range(0, len(symboles), TAILLE_LOT):
+        lot = _liste(symboles[i : i + TAILLE_LOT])
+        splits = query(f"""
+            SELECT act_symbol, ex_date, to_factor, for_factor
+            FROM `split`
+            WHERE act_symbol IN ({lot}) AND ex_date >= '{depuis}'
+        """)
+        dividendes = query(f"""
+            SELECT act_symbol, ex_date, amount
+            FROM dividend
+            WHERE act_symbol IN ({lot}) AND ex_date >= '{depuis}'
+        """)
+        if len(splits) >= LIMITE_API or len(dividendes) >= LIMITE_API:
+            raise RuntimeError(f"réponse tronquée à {LIMITE_API} lignes (lot {i})")
+        if not splits.empty:
+            ratio = pd.to_numeric(splits["to_factor"]) / pd.to_numeric(splits["for_factor"])
+            frames.append(splits[["act_symbol", "ex_date"]].assign(type="split", valeur=ratio))
+        if not dividendes.empty:
+            frames.append(
+                dividendes[["act_symbol", "ex_date"]].assign(
+                    type="dividende", valeur=pd.to_numeric(dividendes["amount"])
+                )
+            )
+    if not frames:
+        return pd.DataFrame(columns=["act_symbol", "ex_date", "type", "valeur"])
+    return pd.concat(frames, ignore_index=True)
 
 
 def fetch(symbol: str | None = None) -> pd.DataFrame:

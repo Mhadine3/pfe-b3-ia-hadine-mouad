@@ -1,8 +1,8 @@
 """2. FICHIER DE DONNÉES : CSV FRED (Fed de St. Louis) et BCE.
 
-- FRED : VIX, pétrole WTI et Brent, gaz Henry Hub, taux de la Fed
+- FRED : VIX, pétrole WTI et Brent, gaz Henry Hub et Europe, taux de la Fed et de la BCE
 - BCE  : inflation de la zone euro (HICP, variation annuelle)
-Les fichiers sont téléchargés une fois puis gardés dans data/raw/.
+Les fichiers sont gardés dans data/raw/ ; l'agrégation les retélécharge à chaque lancement.
 """
 from pathlib import Path
 
@@ -17,7 +17,9 @@ FRED_SERIES = {
     "DCOILWTICO": "petrole_wti",
     "DCOILBRENTEU": "petrole_brent",
     "DHHNGSP": "gaz_henry_hub",
+    "PNGASEUUSDM": "gaz_europe",  # mensuelle
     "DFF": "taux_fed",
+    "ECBDFR": "taux_bce",
 }
 
 BCE_URL = (
@@ -26,37 +28,64 @@ BCE_URL = (
 )
 
 
-def _download(url: str, name: str) -> Path:
+def _download(url: str, name: str, rafraichir: bool = False) -> Path:
     RAW.mkdir(parents=True, exist_ok=True)
     path = RAW / name
-    if not path.exists():
+    if rafraichir or not path.exists():
         r = session().get(url, timeout=TIMEOUT)
         r.raise_for_status()
         path.write_bytes(r.content)
     return path
 
 
-def fetch_fred() -> pd.DataFrame:
+def _lire_fred(rafraichir: bool = False) -> pd.DataFrame:
     frames = []
     for series, col in FRED_SERIES.items():
-        path = _download(FRED_URL.format(series=series), f"fred_{series}.csv")
+        path = _download(FRED_URL.format(series=series), f"fred_{series}.csv", rafraichir)
         df = pd.read_csv(path)
         date_col = df.columns[0]  # "observation_date" ou "DATE" selon la version
         df = df.rename(columns={date_col: "date", series: col})
         df["date"] = pd.to_datetime(df["date"])
         df[col] = pd.to_numeric(df[col], errors="coerce")  # "." = valeur manquante
         frames.append(df.set_index("date"))
-    merged = pd.concat(frames, axis=1).sort_index()
+    return pd.concat(frames, axis=1).sort_index().dropna(how="all")
+
+
+def _lire_bce(rafraichir: bool = False) -> pd.DataFrame:
+    path = _download(BCE_URL, "bce_hicp_zone_euro.csv", rafraichir)
+    df = pd.read_csv(path)
+    return df[["TIME_PERIOD", "OBS_VALUE"]].rename(
+        columns={"TIME_PERIOD": "mois", "OBS_VALUE": "inflation_zone_euro_pct"}
+    )
+
+
+def fetch_observations() -> pd.DataFrame:
+    """Toutes les séries au format long : indicateur, date, valeur."""
+    fred = (
+        _lire_fred(rafraichir=True)
+        .reset_index()
+        .melt(id_vars="date", var_name="indicateur", value_name="valeur")
+        .dropna(subset="valeur")  # séries de dates différentes : cases vides sans intérêt
+    )
+    bce = _lire_bce(rafraichir=True)
+    bce = pd.DataFrame(
+        {
+            "date": pd.to_datetime(bce["mois"]),  # "2026-09" -> 1er du mois
+            "indicateur": "inflation_zone_euro",
+            "valeur": bce["inflation_zone_euro_pct"],
+        }
+    )
+    return pd.concat([fred, bce], ignore_index=True)
+
+
+def fetch_fred() -> pd.DataFrame:
+    merged = _lire_fred()
     print(f"   FRED : {len(merged):,} dates, {len(FRED_SERIES)} séries")
-    return merged.dropna(how="all").tail(N).reset_index()
+    return merged.tail(N).reset_index()
 
 
 def fetch_bce() -> pd.DataFrame:
-    path = _download(BCE_URL, "bce_hicp_zone_euro.csv")
-    df = pd.read_csv(path)
-    df = df[["TIME_PERIOD", "OBS_VALUE"]].rename(
-        columns={"TIME_PERIOD": "mois", "OBS_VALUE": "inflation_zone_euro_pct"}
-    )
+    df = _lire_bce()
     print(f"   BCE  : {len(df):,} mois d'inflation zone euro")
     return df.tail(N).reset_index(drop=True)
 

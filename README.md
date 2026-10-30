@@ -11,7 +11,7 @@ Auteur : **HADINE Mouad**
 
 **Approche prévue** : un modèle XGBoost par marché (US, France/zone euro, énergie), comparé à un modèle global, validé en walk-forward chronologique. Les trades sont simulés (paper trading), jamais réels.
 
-Ce dépôt couvre la première étape : **identifier et extraire les 5 sources de données**.
+Ce dépôt couvre l'extraction des 5 sources de données, leur agrégation dans une base PostgreSQL et une API REST de consultation.
 
 ## Les 5 sources
 
@@ -29,6 +29,16 @@ Détail (volume, licence, données personnelles) : [`docs/fiche_sources.md`](doc
 
 ```
 extract.py                    lance l'extraction : 10 lignes par source
+aggregate.py                  réunit les 5 sources dans PostgreSQL
+aggregation/
+  regles.py                   nettoyage et harmonisation (fonctions pures)
+  chargement.py               écriture en base et journal des chargements
+api/
+  main.py                     API REST en lecture seule (FastAPI)
+db/
+  schema.sql                  tables, données de référence et vues
+  generer_diagrammes.py       MCD et MLD générés depuis la base
+tests/                        tests des règles et de l'API
 sources/
   rest_eodhd.py               1. appel de l'API REST EODHD
   fichier_fred_bce.py         2. téléchargement et lecture des CSV FRED et BCE
@@ -38,6 +48,7 @@ sources/
   common.py                   réglages partagés (nombre de lignes, User-Agent)
 docs/
   fiche_sources.md            fiche de sources
+  modele_donnees.md           modèle Merise (MCD, MLD) et règles d'agrégation
   veille.md                   entrées de veille hebdomadaires
 ```
 
@@ -71,6 +82,52 @@ Sources disponibles : `rest`, `fichier`, `scraping`, `db`, `bigdata`.
 Chaque source est isolée : si l'une échoue (réseau, clé manquante, site modifié), les autres s'affichent quand même et l'erreur est indiquée. Chaque fichier de `sources/` peut aussi se lancer seul : `python -m sources.rest_eodhd`.
 
 Sans clé ni compte, les sources 2, 3 et 4 fonctionnent directement, et la source 1 avec le jeton `demo` (ticker `AAPL.US`).
+
+## Agrégation dans PostgreSQL
+
+```bash
+# 1. Créer la base, puis renseigner DATABASE_URL dans .env
+createdb -h localhost -U postgres pfe_signaux
+
+# 2. Agréger (le schéma est appliqué automatiquement)
+python aggregate.py                          # historique depuis 2021-01-01
+python aggregate.py --depuis 2024-01-01      # historique plus court
+python aggregate.py univers macro dataset    # seulement certaines étapes
+```
+
+Étapes : `univers`, `macro`, `dolthub`, `eodhd`, `gdelt`, `dataset`. Le script est relançable : il reprend où il s'était arrêté et ne crée pas de doublon. Chaque exécution est tracée dans `execution_chargement` (lignes lues, rejetées par motif, écrites). La table finale pour le modèle est `dataset_quotidien`.
+
+Modèle et règles : [`docs/modele_donnees.md`](docs/modele_donnees.md).
+
+## API REST
+
+```bash
+uvicorn api.main:app --reload
+```
+
+Documentation interactive : http://127.0.0.1:8000/docs
+
+| Route | Contenu |
+|---|---|
+| `GET /sante` | état de la base et fraîcheur des données |
+| `GET /chargements` | journal des chargements |
+| `GET /marches` | marchés et nombre d'actifs |
+| `GET /actifs`, `GET /actifs/{ticker}` | actifs, filtres `marche`, `secteur`, `indice` |
+| `GET /actifs/{ticker}/cours` | cours consolidés, filtres `debut`, `fin` |
+| `GET /indicateurs`, `GET /indicateurs/{code}/observations` | macroéconomie et énergie |
+| `GET /sentiment` | sentiment GDELT, filtres `pays`, `debut`, `fin` |
+| `GET /dataset` | table finale, filtres `jour`, `marche`, `ticker` |
+| `GET /signaux` | signaux du modèle (vide tant qu'aucun modèle n'a tourné) |
+
+L'API ne fait que lire : sa connexion est en lecture seule. Elle n'a pas d'authentification, elle est prévue pour un usage local.
+
+## Tests
+
+```bash
+python -m pytest
+```
+
+Les tests de l'API ont besoin d'une base chargée (`DATABASE_URL`) ; ils sont ignorés sinon.
 
 ## Optimisation big data (GDELT)
 

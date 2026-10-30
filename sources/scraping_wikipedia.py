@@ -73,12 +73,17 @@ def _load_robots() -> None:
     _robots.parse(r.text.splitlines())
 
 
-def fetch() -> pd.DataFrame:
+def fetch_univers() -> pd.DataFrame:
+    """Composition complète des 3 indices."""
     _load_robots()
-    univers = pd.concat(
+    return pd.concat(
         [scrape_index(indice, path) for indice, path in PAGES.items()],
         ignore_index=True,
     )
+
+
+def fetch() -> pd.DataFrame:
+    univers = fetch_univers()
     print(f"   univers total : {len(univers)} lignes")
     # 10 lignes réparties sur les 3 indices pour l'affichage
     return univers.groupby("indice", sort=False).head(4).head(N).reset_index(drop=True)

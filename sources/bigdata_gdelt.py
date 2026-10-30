@@ -14,7 +14,8 @@ import pandas as pd
 from .common import N, env
 
 TABLE = "gdelt-bq.gdeltv2.events_partitioned"
-PAYS = ("US", "FR", "GM", "IT", "SP", "NL", "BE")  # codes FIPS (GM = Allemagne)
+PAYS = ("US", "FR", "GM", "IT", "SP", "NL", "BE", "FI")  # codes FIPS (GM = Allemagne)
+PLAFOND_OCTETS = 100 * 10**9  # BigQuery refuse la requête au-delà (quota gratuit : 1 To/mois)
 
 SQL = f"""
 SELECT
@@ -32,6 +33,38 @@ WHERE _PARTITIONTIME >= TIMESTAMP(DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY))
 ORDER BY NumMentions DESC
 LIMIT {N}
 """
+
+
+def fetch_sentiment(depuis: str, jusqua: str) -> pd.DataFrame:
+    """Sentiment agrégé par pays et par jour, calculé directement dans BigQuery.
+
+    Mêmes optimisations que SQL ci-dessus. Aucune URL ni nom d'acteur ne sort :
+    seuls des agrégats par pays arrivent dans notre base. Les dates viennent de
+    date.isoformat() côté appelant, jamais d'une saisie.
+    """
+    from google.cloud import bigquery
+
+    sql = f"""
+    SELECT
+      PARSE_DATE('%Y%m%d', CAST(SQLDATE AS STRING)) AS date_sentiment,
+      ActionGeo_CountryCode AS code_pays,
+      COUNT(*)              AS nb_evenements,
+      SUM(NumMentions)      AS nb_mentions,
+      SUM(AvgTone * NumMentions) / NULLIF(SUM(NumMentions), 0) AS ton_moyen,
+      AVG(GoldsteinScale)   AS goldstein_moyen
+    FROM `{TABLE}`
+    WHERE _PARTITIONTIME >= TIMESTAMP('{depuis}')
+      AND SQLDATE BETWEEN {depuis.replace('-', '')} AND {jusqua.replace('-', '')}
+      AND ActionGeo_CountryCode IN {PAYS}
+    GROUP BY date_sentiment, code_pays
+    """
+    client = bigquery.Client(project=env("GCP_PROJECT"))
+    dry = client.query(
+        sql, job_config=bigquery.QueryJobConfig(dry_run=True, use_query_cache=False)
+    )
+    print(f"   octets scannés (dry run) : {dry.total_bytes_processed / 1e9:.2f} Go")
+    config = bigquery.QueryJobConfig(maximum_bytes_billed=PLAFOND_OCTETS)
+    return client.query(sql, job_config=config).to_dataframe()
 
 
 def fetch() -> pd.DataFrame:
