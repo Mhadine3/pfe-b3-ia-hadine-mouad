@@ -3,7 +3,7 @@
 Projet : système de signaux de trading explicables par IA. Bloc 1, épreuve E1 (C1 à C5).
 Auteur : HADINE Mouad. État au 19 novembre 2026, mis à jour avant le 27.
 
-En résumé : la chaîne tourne de bout en bout sur les données de test (agrégation, base, API). Le dépôt est poussé sur GitHub et les tests y passent à chaque push. La collecte réelle des 5 sources est faite (19 novembre) et les requêtes sont mesurées.
+En résumé : la chaîne tourne de bout en bout sur les données de test (agrégation, base, API). Le dépôt est poussé sur GitHub et les tests y passent à chaque push. La collecte réelle des 5 sources est faite (19 novembre), les requêtes sont mesurées, et les données réelles sont importées dans PostgreSQL et servies par l'API sous Windows.
 
 ## Fait
 
@@ -21,6 +21,8 @@ J'ai vérifié chaque point par une commande ou un test, avec Python 3.13 et Pos
 | Tests sur mon PC | `python -m pytest` sous Windows (Python 3.14) | 90 tests réussis, 48 ignorés (ceux qui ont besoin d'une base de test) |
 | Collecte réelle (19 novembre) | `python extract.py` avec mes accès, 5 sources sur 5 | FRED et BCE : 65 167 lignes (5 séries FRED + inflation zone euro) ; Wikipedia : 593 valeurs (S&P 500 : 503, CAC 40 : 40, Euro Stoxx 50 : 50) ; EODHD : 1 516 lignes pour les 6 tickers (environ un an d'historique, limite du plan gratuit) ; DoltHub : 10 337 lignes en 71 appels ; GDELT : 217 lignes (jour × pays), 0,19 Go scannés sur une table de 922 millions de lignes (400 Go) |
 | C2, DoltHub | En collecte réelle, DoltHub coupait chaque appel (délai du serveur). J'ai mesuré l'API : une plage d'une semaine prend 40 s pour un symbole, une recherche par valeurs exactes de la clé 0,4 s par jour. Nouvelle requête : liste exacte des jours ouvrés et des symboles, un mois par appel | un mois pour 7 symboles : 5,3 s, 133 lignes ; détail dans `docs/requetes_sql.md` |
+| Import réel (19 novembre) | `python aggregate.py` deux fois, sous Windows, PostgreSQL 18 | 1er lancement : 21 372 lignes écrites dans les tables, 11 346 dans `dataset_quotidien` ; 2e lancement : 0 nouvelle ligne (tout « déjà là ») |
+| API sur les données réelles (19 novembre) | `uvicorn api.main:app`, rôle `api_lecture`, clés lecteur et admin | `/dataset` avec la clé lecteur : 200, total 11 346 ; sans clé : 401 |
 | C2, mesures | `python tools/mesurer_requetes.py` (19 novembre) | DoltHub, XOM sur une semaine : fonction sur la date = délai dépassé, plage = 40,4 s, valeurs exactes = 0,24 s. GDELT : `SELECT *` 400 Go (avec ou sans `LIMIT`), colonnes utiles 33,1 Go, requête optimisée 0,19 Go (0,6 % : élagage des partitions prouvé) |
 
 ## Bloque
@@ -29,9 +31,8 @@ J'ai vérifié chaque point par une commande ou un test, avec Python 3.13 et Pos
 |---|---|---|
 | EODHD gratuit : environ un an d'historique seulement | historique court pour Paris et Xetra (les actions US ont le long historique de DoltHub) | je le documente comme une limite ; plan payant hors budget |
 | Veille : pas d'entrée du 19 octobre au 16 novembre. Rattrapage honnête rédigé le 17 novembre (5 lectures datées), sans antidater | la récurrence hebdomadaire (C6, bloc 2) a un trou sur cinq semaines | je reprends une entrée chaque semaine à partir du 23 novembre |
-| Invitation de l'enseignant sur le dépôt à vérifier | le dépôt est lu le 27 novembre | je vérifie dans les paramètres GitHub (Collaborators) |
-| Rapport E1 : cadrage, collecte, push et mesures complétés le 19 novembre ; restent 2 balises (invitation de l'enseignant, test sous Windows) | C1.6 et C4.4 à prouver | je les remplis dès que c'est fait |
-| Procédure Windows : installation et tests rejoués sur mon PC ; base, import et API pas encore | C4.4 : risque au test du README | je termine le README sous Windows (PostgreSQL, `aggregate.py`, API) et je le fais rejouer par un binôme |
+| Rapport E1 : reste 1 balise (relecture du README par un binôme) ; longueur à vérifier en PDF (5 pages maximum) | C4.4 renforcé par un regard extérieur | relecture en binôme avant le 4 décembre |
+| README rejoué sous Windows sur mon seul PC | un second poste confirmerait C4.4 | je le fais rejouer par un binôme |
 
 ## Changé depuis le 14 octobre
 
@@ -58,7 +59,7 @@ J'ai vérifié chaque point par une commande ou un test, avec Python 3.13 et Pos
 
 | Échéance | Action |
 |---|---|
-| avant le 27 novembre | import des données réelles dans PostgreSQL (`aggregate.py`) et API sur ces données, sous Windows ; mise à jour de ce fichier |
+| avant le 27 novembre | relecture du README par un binôme ; vérification de la longueur du rapport ; mise à jour de ce fichier |
 | du 27 novembre au 4 décembre | compléter les balises du rapport E1 avec mes chiffres réels ; test du README par un binôme sous Windows ; corriger ce qu'il révèle |
 | 4 décembre, séance 6 | rapport E1 version 1 dans `docs/` ; base créée depuis le MPD, données réelles importées ; API protégée et documentée |
 | du 4 au 7 décembre | corrections après relecture en binôme ; préparation de l'oral blanc (15 minutes, démonstration de la chaîne) |

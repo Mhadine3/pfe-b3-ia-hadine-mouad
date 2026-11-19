@@ -101,7 +101,7 @@ Dossiers créés à l'exécution, **jamais versionnés** (`.gitignore`) : `.env`
 |---|---|---|---|
 | Git | toute version récente | oui | récupérer le dépôt |
 | Python | 3.10 ou plus (testé en 3.13) | oui | tous les scripts |
-| PostgreSQL | 15 ou plus (testé en 16 ; la 14 n'a plus de correctifs depuis le 12 nov. 2026) | oui | la base ; fournit `createdb` et `psql` |
+| PostgreSQL | 15 ou plus (testé en 16 et 18 ; la 14 n'a plus de correctifs depuis le 12 nov. 2026) | oui | la base ; fournit `createdb` et `psql` |
 | Compte Google Cloud | offre gratuite (1 To de requêtes BigQuery par mois, sans carte bancaire avec le bac à sable BigQuery) | pour la source 5 seulement | GDELT |
 | Google Cloud CLI (`gcloud`) | toute version récente | pour la source 5 seulement | authentification BigQuery |
 | Clé EODHD | offre gratuite | non : sans clé, le jeton `demo` donne `AAPL.US` | source 1 |

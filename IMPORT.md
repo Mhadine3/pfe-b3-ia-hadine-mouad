@@ -9,7 +9,7 @@ Règles de nettoyage appliquées pendant l'import : [`docs/regles_nettoyage.md`]
 | Outil | Version | Rôle |
 |---|---|---|
 | Python | 3.10 ou plus | scripts `extract.py` et `aggregate.py` |
-| PostgreSQL | 15 ou plus (testé en 16 ; la 14 n'a plus de correctifs depuis le 12 nov. 2026) | la base ; `createdb` et `psql` sont livrés avec le serveur |
+| PostgreSQL | 15 ou plus (testé en 16 et 18 ; la 14 n'a plus de correctifs depuis le 12 nov. 2026) | la base ; `createdb` et `psql` sont livrés avec le serveur |
 | Paquets Python | `requirements.txt` | `pandas` (chaîne d'agrégation), `psycopg[binary]` (pilote PostgreSQL), `python-dotenv` (.env), `pytest` (tests) |
 
 ```bash

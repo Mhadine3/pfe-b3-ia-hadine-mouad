@@ -70,7 +70,7 @@ Les cinq natures sont couvertes : REST (EODHD), fichier (FRED, BCE), scraping (W
 
 Collecte réelle du 19 novembre 2026 (bilans des journaux `logs/extraction_*.log`) : EODHD 1 516 lignes pour 6 tickers (environ un an, limite du plan gratuit) ; FRED et BCE 65 167 lignes ; Wikipedia 593 valeurs ; DoltHub 10 337 lignes en 71 appels ; GDELT 217 lignes (jour × pays) sur 30 jours. Échecs constatés puis corrigés : jeton EODHD de démonstration (403 sur 5 tickers), délai dépassé sur DoltHub (requête réécrite, voir C2), identifiants Google absents. Chaque échec a été journalisé sans arrêter les autres sources. [C1.4]
 
-Script, requêtes et configuration modèle sont versionnés ; données brutes et journaux en sont exclus. Le 19 novembre, le travail a été poussé sur la branche `bloc1` puis fusionné dans `main` (pull request n° 1), en conservant l'historique d'octobre. [À COMPLÉTER : invitation de l'enseignant vérifiée]. [C1.6]
+Script, requêtes et configuration modèle sont versionnés ; données brutes et journaux en sont exclus. Le 19 novembre, le travail a été poussé sur la branche `bloc1` puis fusionné dans `main` (pull request n° 1), en conservant l'historique d'octobre. L'enseignant est invité sur le dépôt privé (vérifié le 19 novembre). [C1.6]
 
 ## 3. C2 : requêtes SQL documentées et optimisées
 
@@ -98,9 +98,9 @@ La modélisation suit Merise : 21 règles de gestion, dictionnaire des données,
 
 PostgreSQL est choisi au regard du modèle : fortement relationnel, quelques millions de lignes, partagé par l'import et l'API en lecture seule ; il offre index uniques partiels, vue matérialisée et insertion sans doublon. SQLite, MySQL, MongoDB, TimescaleDB et BigQuery sont écartés, chacun avec sa raison écrite. [C4.3]
 
-Le MPD (`db/schema.sql`) crée la base sans erreur et peut être rejoué. L'import est idempotent : relancé, il n'ajoute aucune ligne aux tables ; seule la vue finale est recalculée. Chaque exécution est tracée dans un journal des chargements. La documentation est à la racine (`IMPORT.md`) et, avec le README, couvre dépendances, commandes et ordre. [C4.2] [C4.5] [C4.6] [C4.7]
+Le MPD (`db/schema.sql`) crée la base sans erreur et peut être rejoué. L'import est idempotent : sur les données réelles du 19 novembre, le premier lancement écrit 21 372 lignes dans les tables et 11 346 dans la vue finale ; le second n'ajoute aucune ligne, tout est compté « déjà là », et seule la vue finale est recalculée. Chaque exécution est tracée dans un journal des chargements. La documentation est à la racine (`IMPORT.md`) et, avec le README, couvre dépendances, commandes et ordre. [C4.2] [C4.5] [C4.6] [C4.7]
 
-L'installation (base et API) a été rejouée avec le seul README sur une copie vierge sous Linux. Le job `tests` de GitHub Actions la rejoue à chaque push sur une machine neuve : schéma, import deux fois, tests de l'API. [À COMPLÉTER : test sous Windows par un binôme]. [C4.4]
+L'installation (base et API) a été rejouée avec le seul README sur une copie vierge sous Linux. Le job `tests` de GitHub Actions la rejoue à chaque push sur une machine neuve : schéma, import deux fois, tests de l'API. Le 19 novembre, je l'ai rejouée sous Windows sur mon PC (Python 3.14, PostgreSQL 18) jusqu'à l'API sur les données réelles : `/dataset` renvoie les 11 346 lignes avec une clé lecteur, et 401 sans clé. [À COMPLÉTER : relecture du README par un binôme]. [C4.4]
 
 Le registre (`docs/rgpd.md`) décrit trois traitements avec finalité, base légale, données, personnes, destinataires, transferts, conservation et sécurité. Les données métier ne concernent aucune personne physique, justifié source par source ; le journal de l'API n'écrit qu'une IP tronquée, traitée comme donnée personnelle. [C4.8]
 
