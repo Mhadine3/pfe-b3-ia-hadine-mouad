@@ -34,7 +34,9 @@ from sources.common import env, env_liste, lire_sql  # noqa: E402
 
 SORTIE = RACINE / "docs" / "mesures_requetes.md"
 REPETITIONS = 3  # durée retenue = médiane de 3 essais
-SYMBOLE, ANNEE = "XOM", 2024
+SYMBOLE = "XOM"
+SEMAINE = (date(2024, 6, 3), date(2024, 6, 8))  # une semaine : au-delà, la plage dépasse le délai de DoltHub
+DELAI_HTTP = 75  # s : au-delà, on note « délai dépassé » au lieu d'attendre
 
 
 def chronometrer(fonction):
@@ -46,38 +48,58 @@ def chronometrer(fonction):
 # --- DoltHub ----------------------------------------------------------------
 
 def requetes_dolthub() -> dict[str, str]:
+    debut, fin = SEMAINE
     naive = (
-        f"SELECT * FROM ohlcv WHERE YEAR(`date`) = {ANNEE} AND act_symbol = '{SYMBOLE}' "
+        f"SELECT * FROM ohlcv WHERE DATE_FORMAT(`date`, '%Y-%m-%d') >= '{debut}' "
+        f"AND DATE_FORMAT(`date`, '%Y-%m-%d') < '{fin}' AND act_symbol = '{SYMBOLE}' "
         "ORDER BY `date`"
     )
-    optimisee = db_dolthub.preparer_sql(
-        lire_sql("dolthub_ohlcv.sql"), SYMBOLE, date(ANNEE, 1, 1), date(ANNEE + 1, 1, 1)
+    plage = (
+        "SELECT `date`, act_symbol, `open`, high, low, `close`, volume FROM ohlcv "
+        f"WHERE `date` >= '{debut}' AND `date` < '{fin}' "
+        f"AND act_symbol = '{SYMBOLE}' ORDER BY `date`"
     )
-    return {"Avant : SELECT *, YEAR(`date`)": naive, "Après : sql/dolthub_ohlcv.sql": optimisee}
+    optimisee = db_dolthub.preparer_sql(lire_sql("dolthub_ohlcv.sql"), SYMBOLE, debut, fin)
+    return {
+        "A. SELECT *, fonction sur la date": naive,
+        "B. Plage de dates (>= et <) sur la clé": plage,
+        "C. sql/dolthub_ohlcv.sql (dates exactes, IN)": optimisee,
+    }
 
 
 def mesurer_dolthub() -> list[str]:
     lignes = [
         "## DoltHub (SQL, table `ohlcv`)",
         "",
-        f"Cas mesuré : symbole {SYMBOLE}, année {ANNEE}. Durée = médiane de {REPETITIONS} appels "
-        "à l'API DoltHub, réseau compris.",
+        f"Cas mesuré : symbole {SYMBOLE}, semaine du {SEMAINE[0]} au {SEMAINE[1]} (exclu). "
+        f"Durée = médiane de {REPETITIONS} appels pour C, un seul appel pour A et B "
+        f"(arrêt au bout de {DELAI_HTTP} s), réseau compris.",
         "",
         "| Version | Durée médiane (s) | Lignes | Colonnes |",
         "|---|---|---|---|",
     ]
     plans = []
+    # Session sans nouvel essai automatique et délai court : une requête lente
+    # est notée « délai dépassé » au lieu de bloquer la mesure pendant des minutes.
+    import requests
+    from sources.common import HEADERS
+
+    http = requests.Session()
+    http.headers.update(HEADERS)
     for titre, sql in requetes_dolthub().items():
         try:
             durees, df = [], None
-            for _ in range(REPETITIONS):
-                df, duree = chronometrer(lambda: db_dolthub.executer(sql))
+            # Les versions lentes ne sont lancées qu'une fois, sans nouvel essai :
+            # un délai dépassé est en soi le résultat de la mesure.
+            repetitions = REPETITIONS if titre.startswith("C.") else 1
+            for _ in range(repetitions):
+                df, duree = chronometrer(lambda: db_dolthub.executer(sql, http, essais=1, delai=DELAI_HTTP))
                 durees.append(duree)
             lignes.append(f"| {titre} | {statistics.median(durees):.2f} | {len(df)} | {df.shape[1]} |")
         except Exception as exc:
             lignes.append(f"| {titre} | non mesuré : {type(exc).__name__}: {str(exc)[:120]} | | |")
         try:
-            plan = db_dolthub.executer("EXPLAIN " + sql)
+            plan = db_dolthub.executer("EXPLAIN " + sql, http, essais=1, delai=DELAI_HTTP)
             texte = "\n".join(" | ".join(str(v) for v in ligne.values()) for ligne in plan.to_dict("records"))
         except Exception as exc:
             texte = f"non mesuré : {type(exc).__name__}: {str(exc)[:120]}"

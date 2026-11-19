@@ -1,9 +1,9 @@
 # Avancement : jalon du 27 novembre 2026
 
 Projet : système de signaux de trading explicables par IA. Bloc 1, épreuve E1 (C1 à C5).
-Auteur : HADINE Mouad. État au 17 novembre 2026, mis à jour avant le 27.
+Auteur : HADINE Mouad. État au 19 novembre 2026, mis à jour avant le 27.
 
-En résumé : j'ai fait tourner la chaîne de bout en bout sur les données de test (`tests/fixtures`) : agrégation, base et API ; la collecte est vérifiée par des tests sans réseau. Il me reste à lancer la collecte réelle avec mes accès, à mesurer les requêtes, et à pousser le dépôt sur GitHub.
+En résumé : la chaîne tourne de bout en bout sur les données de test (agrégation, base, API). Le dépôt est poussé sur GitHub et les tests y passent à chaque push. La collecte réelle des 5 sources est faite (19 novembre) et les requêtes sont mesurées.
 
 ## Fait
 
@@ -17,17 +17,21 @@ J'ai vérifié chaque point par une commande ou un test, avec Python 3.13 et Pos
 | C4 | Merise (21 règles de gestion, MCD 16 entités, MLD 18 tables), MPD rejouable, import idempotent, registre RGPD et procédures de tri, purge planifiable | second passage : 0 ligne écrite ; MLD comparé au MPD sans écart ; purge testée en `--dry-run` puis appliquée sur des fichiers de test |
 | C5 | API en lecture seule, 18 routes, clé d'API, profils lecteur et admin, OpenAPI 3.1, mesures OWASP | `uvicorn` + `curl` : 200, 401, 403, 404, 422, 400 obtenus comme documenté |
 | Tous | README réécrit, rejoué sur une copie vierge du dépôt ; rapport E1 version 1 (`docs/rapport_E1.md`) ; GitHub Actions rejoue l'installation et les tests à chaque push | tous les tests réussis avec une base de test ; sans base, les tests qui en ont besoin sont ignorés |
+| Versionnement | 19 novembre : travail poussé sur la branche `bloc1`, puis fusionné dans `main` (pull request n° 1). L'historique du 14 et du 30 octobre est conservé | GitHub Actions : job `tests` réussi sur `bloc1` et sur `main` |
+| Tests sur mon PC | `python -m pytest` sous Windows (Python 3.14) | 90 tests réussis, 48 ignorés (ceux qui ont besoin d'une base de test) |
+| Collecte réelle (19 novembre) | `python extract.py` avec mes accès, 5 sources sur 5 | FRED et BCE : 65 167 lignes (5 séries FRED + inflation zone euro) ; Wikipedia : 593 valeurs (S&P 500 : 503, CAC 40 : 40, Euro Stoxx 50 : 50) ; EODHD : 1 516 lignes pour les 6 tickers (environ un an d'historique, limite du plan gratuit) ; DoltHub : 10 337 lignes en 71 appels ; GDELT : 217 lignes (jour × pays), 0,19 Go scannés sur une table de 922 millions de lignes (400 Go) |
+| C2, DoltHub | En collecte réelle, DoltHub coupait chaque appel (délai du serveur). J'ai mesuré l'API : une plage d'une semaine prend 40 s pour un symbole, une recherche par valeurs exactes de la clé 0,4 s par jour. Nouvelle requête : liste exacte des jours ouvrés et des symboles, un mois par appel | un mois pour 7 symboles : 5,3 s, 133 lignes ; détail dans `docs/requetes_sql.md` |
+| C2, mesures | `python tools/mesurer_requetes.py` (19 novembre) | DoltHub, XOM sur une semaine : fonction sur la date = délai dépassé, plage = 40,4 s, valeurs exactes = 0,24 s. GDELT : `SELECT *` 400 Go (avec ou sans `LIMIT`), colonnes utiles 33,1 Go, requête optimisée 0,19 Go (0,6 % : élagage des partitions prouvé) |
 
 ## Bloque
 
 | Point | Effet | Ce que je fais pour débloquer |
 |---|---|---|
-| Je n'ai pas encore lancé la collecte réelle : la chaîne n'a tourné que sur les données de test (`tests/fixtures`) | C1.4 non prouvé ; aucun volume réel dans le rapport | je lance `python extract.py` sur ma machine avec mes clés EODHD et Google Cloud, je garde le journal et je reporte les volumes |
-| `docs/mesures_requetes.md` est vide | C2.1 et C2.3 : les mesures avant/après sont exigées | je lance `python tools/mesurer_requetes.py` (ou `--sans-execution` pour rester gratuit sur BigQuery) et je versionne le fichier tel quel |
+| EODHD gratuit : environ un an d'historique seulement | historique court pour Paris et Xetra (les actions US ont le long historique de DoltHub) | je le documente comme une limite ; plan payant hors budget |
 | Veille : pas d'entrée du 19 octobre au 16 novembre. Rattrapage honnête rédigé le 17 novembre (5 lectures datées), sans antidater | la récurrence hebdomadaire (C6, bloc 2) a un trou sur cinq semaines | je reprends une entrée chaque semaine à partir du 23 novembre |
-| Aucun commit depuis le 14 octobre | C1.6, C3.2 et C4.6 non prouvés ; le dépôt est lu le 27 novembre | je configure Git à mon nom, je commite par étapes, je pousse sur GitHub et je vérifie l'invitation de l'enseignant |
-| Rapport E1 : cadrage complété le 17 novembre (dépôt, machine, budget, organisation, sprints) ; restent 4 balises qui dépendent de la collecte, des mesures, du push et du test Windows | C1.4, C1.6, C2, C4.4 à prouver | je remplis ces balises dès que chaque action est faite |
-| Procédure Windows écrite mais pas encore rejouée sur un vrai poste Windows | C4.4 : risque au test du README | je la fais rejouer par un binôme sous Windows |
+| Invitation de l'enseignant sur le dépôt à vérifier | le dépôt est lu le 27 novembre | je vérifie dans les paramètres GitHub (Collaborators) |
+| Rapport E1 : cadrage, collecte, push et mesures complétés le 19 novembre ; restent 2 balises (invitation de l'enseignant, test sous Windows) | C1.6 et C4.4 à prouver | je les remplis dès que c'est fait |
+| Procédure Windows : installation et tests rejoués sur mon PC ; base, import et API pas encore | C4.4 : risque au test du README | je termine le README sous Windows (PostgreSQL, `aggregate.py`, API) et je le fais rejouer par un binôme |
 
 ## Changé depuis le 14 octobre
 
@@ -54,7 +58,7 @@ J'ai vérifié chaque point par une commande ou un test, avec Python 3.13 et Pos
 
 | Échéance | Action |
 |---|---|
-| avant le 27 novembre | collecte réelle et mesures ; commit et push ; mise à jour de ce fichier |
+| avant le 27 novembre | import des données réelles dans PostgreSQL (`aggregate.py`) et API sur ces données, sous Windows ; mise à jour de ce fichier |
 | du 27 novembre au 4 décembre | compléter les balises du rapport E1 avec mes chiffres réels ; test du README par un binôme sous Windows ; corriger ce qu'il révèle |
 | 4 décembre, séance 6 | rapport E1 version 1 dans `docs/` ; base créée depuis le MPD, données réelles importées ; API protégée et documentée |
 | du 4 au 7 décembre | corrections après relecture en binôme ; préparation de l'oral blanc (15 minutes, démonstration de la chaîne) |

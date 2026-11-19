@@ -4,8 +4,14 @@ Base publique externe de cours d'actions US, interrogée en SQL via l'API de Dol
 Alternative locale : `dolt clone post-no-preference/stocks` puis `dolt sql -q "..."`.
 
 La requête est dans sql/dolthub_ohlcv.sql. Elle est lancée par paquets
-(un symbole et une année par appel) : une requête trop large dépasse le délai
-du serveur DoltHub ou la limite de lignes renvoyées par l'API.
+(un mois et au plus 20 symboles par appel).
+
+Mesuré le 19/11/2026 sur l'API DoltHub : le moteur Dolt est très lent sur une
+plage de dates (`date >= ... AND date < ...` : 40 s pour une semaine d'un seul
+symbole, délai dépassé au-delà) mais très rapide sur des clés exactes de la clé
+primaire (date, act_symbol) : 0,4 s pour un jour. On envoie donc la liste des
+jours ouvrés du mois (`date IN (...)`) avec la liste des symboles : le moteur
+fait des recherches directes dans la clé (5 s pour un mois et 7 symboles).
 
 Fichier brut produit : dolthub/<horodatage>_ohlcv.csv
 Colonnes : date, act_symbol, open, high, low, close, volume
@@ -25,21 +31,29 @@ COLONNES = ["date", "act_symbol", "open", "high", "low", "close", "volume"]
 SYMBOLE_VALIDE = re.compile(r"^[A-Z0-9.\-]{1,12}$")
 
 
-def preparer_sql(modele: str, symbole: str, debut: date, fin: date) -> str:
+SYMBOLES_PAR_APPEL = 20  # 20 symboles x ~23 jours de bourse : loin de la limite de lignes
+
+
+def preparer_sql(modele: str, symboles: str | list[str], debut: date, fin: date) -> str:
     """Remplit la requête après validation des paramètres (pas d'injection SQL).
 
     L'API DoltHub reçoit une chaîne SQL, sans paramètres liés : on n'accepte
-    donc qu'un symbole au format strict et de vraies dates.
+    donc que des symboles au format strict et de vraies dates.
     """
-    if not SYMBOLE_VALIDE.match(symbole):
-        raise SourceError(f"DoltHub : symbole refusé {symbole!r}")
-    sql = modele.format(symbole=symbole, debut=debut.isoformat(), fin=fin.isoformat())
+    if isinstance(symboles, str):
+        symboles = [symboles]
+    for symbole in symboles:
+        if not SYMBOLE_VALIDE.match(symbole):
+            raise SourceError(f"DoltHub : symbole refusé {symbole!r}")
+    liste = ", ".join(f"'{s}'" for s in symboles)
+    jours = ", ".join(f"'{j.isoformat()}'" for j in jours_ouvres(debut, fin))
+    sql = modele.format(symboles=liste, jours=jours)
     # On retire les commentaires pour envoyer une requête courte dans l'URL.
     lignes = [ligne for ligne in sql.splitlines() if not ligne.strip().startswith("--")]
     return " ".join(" ".join(lignes).split())
 
 
-def executer(sql: str, http=None) -> pd.DataFrame:
+def executer(sql: str, http=None, essais: int = ESSAIS, delai: float | None = None) -> pd.DataFrame:
     """Envoie une requête SQL à DoltHub et renvoie les lignes."""
     http = http or session()
     entetes = {}
@@ -47,8 +61,9 @@ def executer(sql: str, http=None) -> pd.DataFrame:
     if jeton:
         entetes["authorization"] = f"token {jeton}"
 
-    for essai in range(1, ESSAIS + 1):
-        r = get_http(http, API, "DoltHub", params={"q": sql}, headers=entetes)
+    for essai in range(1, essais + 1):
+        options = {"timeout": (10, delai)} if delai else {}
+        r = get_http(http, API, "DoltHub", params={"q": sql}, headers=entetes, **options)
         try:
             data = r.json()
         except ValueError:
@@ -60,19 +75,33 @@ def executer(sql: str, http=None) -> pd.DataFrame:
             raise SourceError("DoltHub : résultat tronqué par l'API, réduire la taille des paquets")
         message = data.get("query_execution_message", str(data))[:300]
         # "context deadline exceeded" = délai dépassé côté serveur, souvent passager
-        if "deadline" in message and essai < ESSAIS:
-            log.warning("DoltHub : délai dépassé côté serveur, nouvel essai (%d/%d)", essai + 1, ESSAIS)
+        if "deadline" in message and essai < essais:
+            log.warning("DoltHub : délai dépassé côté serveur, nouvel essai (%d/%d)", essai + 1, essais)
             time.sleep(5 * essai)
             continue
         raise SourceError(f"DoltHub : requête refusée ({message})")
     raise SourceError("DoltHub n'a pas répondu après plusieurs essais")
 
 
+def jours_ouvres(debut: date, fin: date) -> list[date]:
+    """Jours du lundi au vendredi dans [debut, fin[ (les jours fériés ne renvoient rien)."""
+    jours, jour = [], debut
+    while jour < fin:
+        if jour.weekday() < 5:
+            jours.append(jour)
+        jour += timedelta(days=1)
+    return jours
+
+
+def mois_suivant(jour: date) -> date:
+    return date(jour.year + 1, 1, 1) if jour.month == 12 else date(jour.year, jour.month + 1, 1)
+
+
 def paquets(debut: date, fin: date) -> list[tuple[date, date]]:
-    """Découpe [debut, fin[ en tranches d'un an au plus."""
+    """Découpe [debut, fin[ en tranches d'un mois civil au plus."""
     tranches = []
     while debut < fin:
-        suivant = min(date(debut.year + 1, 1, 1), fin)
+        suivant = min(mois_suivant(debut), fin)
         tranches.append((debut, suivant))
         debut = suivant
     return tranches
@@ -88,13 +117,13 @@ def collecter(depuis: str, apercu: bool = False) -> list[Lot]:
 
     http = session()
     frames = []
-    for symbole in symboles:
-        nb = 0
-        for d, f in paquets(debut, fin):
-            df = executer(preparer_sql(modele, symbole, d, f), http)
-            nb += len(df)
-            frames.append(df)
-        log.info("DoltHub %s : %d lignes", symbole, nb)
+    groupes = [symboles[i:i + SYMBOLES_PAR_APPEL] for i in range(0, len(symboles), SYMBOLES_PAR_APPEL)]
+    tranches = paquets(debut, fin)
+    for groupe in groupes:
+        for d, f in tranches:
+            frames.append(executer(preparer_sql(modele, groupe, d, f), http))
+    log.info("DoltHub : %d appels (%d mois x %d groupe(s) de symboles)",
+             len(tranches) * len(groupes), len(tranches), len(groupes))
 
     resultat = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     if resultat.empty:

@@ -42,32 +42,52 @@ L'API HTTP de DoltHub reçoit une chaîne SQL sans paramètres liés. Les param�
 | Élément | Choix | Pourquoi |
 |---|---|---|
 | Colonnes | les 7 colonnes utiles, nommées | ce sont exactement les colonnes du format des données brutes (`date, act_symbol, open, high, low, close, volume`, voir `docs/backlog.md`) ; nommer les colonnes rend le fichier stable si la table gagne des colonnes |
-| Filtre de date | `date >= debut AND date < fin` | borne la période collectée (`--depuis`) ; borne de fin exclue pour que deux paquets consécutifs ne se chevauchent pas |
-| Filtre de symbole | `act_symbol = '...'` | on ne veut que les actifs de l'univers (`DOLTHUB_SYMBOLES`), pas les ~16 000 symboles de la table |
+| Filtre de date | `date IN ('2024-06-03', '2024-06-04', …)` : la liste des jours ouvrés du mois | borne la période collectée (`--depuis`) ; des valeurs exactes plutôt qu'une plage, voir l'optimisation 1 |
+| Filtre de symbole | `act_symbol IN ('XOM', 'CVX', …)` | on ne veut que les actifs de l'univers (`DOLTHUB_SYMBOLES`), pas les ~16 000 symboles de la table |
 | Jointure | aucune | une seule table suffit ; l'univers (secteur, indice) vient du scraping et est joint plus tard dans PostgreSQL |
-| Tri | `ORDER BY date` | fichier brut lisible dans l'ordre chronologique, comme le walk-forward |
+| Tri | `ORDER BY date, act_symbol` | fichier brut lisible dans l'ordre chronologique, comme le walk-forward |
 
 ### Optimisation
 
-1. **Filtre sur la clé primaire, avec des dates en littéral.** C'est l'optimisation qui porte vraiment. La clé primaire de `ohlcv` est `(date, act_symbol)`, et la date en est la première colonne. Écrire `YEAR(date) = 2024` oblige le moteur à calculer `YEAR()` sur chaque ligne et l'empêche d'utiliser la clé ; comparer `date` à deux dates écrites en littéral (`'2024-01-01'`, `'2025-01-01'`) lui permet de ne parcourir que la plage voulue de la clé. Le plan `EXPLAIN` des deux versions le montre.
-2. **Colonnes nommées au lieu de `SELECT *`** : c'est une bonne pratique plus qu'un gain. Si la table n'a que ces 7 colonnes, les deux versions lisent la même chose ; l'intérêt est que le fichier brut garde le même format si la table gagne des colonnes. L'effet réel est chiffré par la mesure (colonne « Colonnes » de `docs/mesures_requetes.md`).
-3. **Découpage en paquets** (un symbole, une année au plus par appel, fonction `paquets`) : une requête trop large dépasse le délai du serveur DoltHub (« context deadline exceeded ») ou la limite de lignes de l'API. Un résultat tronqué (`RowLimit`) est traité comme une erreur, jamais accepté en silence.
-4. **Nouvel essai espacé** si le serveur répond « deadline exceeded » (4 essais, attente croissante).
+1. **Des valeurs exactes pour les deux colonnes de la clé primaire.** C'est l'optimisation qui porte. La clé primaire de `ohlcv` est `(date, act_symbol)`. J'ai d'abord écrit un filtre de plage (`date >= '2024-06-01' AND date < '2024-07-01'`), en pensant que le moteur ne lirait que cette plage de la clé. La collecte réelle du 19 novembre 2026 a montré le contraire : DoltHub coupait chaque appel (« context deadline exceeded »). J'ai alors mesuré, depuis mon navigateur, sur l'API DoltHub :
 
-Le plan d'exécution (`EXPLAIN`) des deux versions est relevé par le script de mesure, pour vérifier l'usage de la clé primaire.
+   | Requête (symbole XOM sauf mention) | Durée | Lignes |
+   |---|---|---|
+   | un jour exact : `date = '2024-06-03' AND act_symbol = 'XOM'` | 0,4 s | 1 |
+   | une semaine en plage : `date >= '2024-06-01' AND date < '2024-06-08'` | 40,4 s | 5 |
+   | un mois en plage | délai dépassé | – |
+   | un mois en valeurs exactes, 7 symboles : `date IN (22 jours) AND act_symbol IN (7)` | 5,3 s | 133 |
+   | six mois en valeurs exactes, 7 symboles | 36,4 s | 868 |
+
+   Le moteur Dolt traite une liste de valeurs exactes comme des recherches directes dans la clé primaire, alors qu'une plage de dates le fait parcourir beaucoup plus de lignes. La requête envoie donc la liste des jours ouvrés et la liste des symboles. Les jours fériés, absents de la table, ne renvoient simplement rien.
+2. **Pas de fonction sur la colonne de date.** `YEAR(date) = 2024` obligerait le moteur à calculer `YEAR()` sur chaque ligne de la table et l'empêcherait d'utiliser la clé.
+3. **Colonnes nommées au lieu de `SELECT *`** : c'est une bonne pratique plus qu'un gain. La table n'a que ces 7 colonnes, donc les deux versions lisent la même chose ; l'intérêt est un fichier brut au format stable si la table évolue.
+4. **Découpage en paquets** (un mois et au plus 20 symboles par appel, fonction `paquets`) : la durée croît avec le nombre de clés demandées (six mois approchent déjà le délai du serveur). Un résultat tronqué (`RowLimit`) est traité comme une erreur, jamais accepté en silence.
+5. **Nouvel essai espacé** si le serveur répond « deadline exceeded » (4 essais, attente croissante).
 
 ### Mesure avant / après
 
-Comparaison sur un cas fixe (XOM, année 2024). La différence attendue vient surtout du filtre sur la date (optimisation 1) :
+Le tableau ci-dessus vient de mesures faites à la main le 19 novembre 2026. Le script `tools/mesurer_requetes.py` les rejoue sur un cas fixe (XOM, semaine du 3 au 7 juin 2024) et écrit les résultats dans [`docs/mesures_requetes.md`](mesures_requetes.md), avec les plans `EXPLAIN` :
 
-- **Avant** : `SELECT * FROM ohlcv WHERE YEAR(date) = 2024 AND act_symbol = 'XOM'`
-- **Après** : la requête de `sql/dolthub_ohlcv.sql`
+- **A** : `SELECT *` avec `YEAR(date) = 2024 AND MONTH(date) = 6` ;
+- **B** : plage de dates `date >= … AND date < …` ;
+- **C** : la requête de `sql/dolthub_ohlcv.sql` (valeurs exactes).
 
-Durée médiane de 3 appels, lignes, colonnes et plans : **à mesurer avec `python tools/mesurer_requetes.py`**, résultats dans [`docs/mesures_requetes.md`](mesures_requetes.md).
+Les versions A et B ne sont lancées qu'une fois, sans nouvel essai, avec un arrêt au bout de 75 s : un délai dépassé est en soi le résultat.
+
+Résultat du script, dernier lancement du 19 novembre 2026 (celui de `docs/mesures_requetes.md`) :
+
+| Version | Durée | Lignes |
+|---|---|---|
+| A. fonction sur la date | délai du serveur dépassé | – |
+| B. plage de dates | 40,4 s | 5 |
+| C. valeurs exactes (`sql/dolthub_ohlcv.sql`) | 0,24 s (médiane de 3) | 5 |
+
+À résultat identique, la requête retenue est plus de 30 fois plus rapide que la plage de dates. Les durées varient d'un lancement à l'autre (charge du serveur, réseau) : sur trois lancements le même jour, B a pris de 40 à 52 s (ou dépassé le délai) et C de 0,2 à 1,5 s ; l'écart reste toujours du même ordre. Le script relève aussi `EXPLAIN`, mais l'API DoltHub renvoie un plan vide (une ligne de `NULL`) : la preuve de l'optimisation est donc la durée mesurée, pas le plan.
 
 ### Résultat
 
-Nombre de lignes et durée de la collecte complète : bilan du journal `logs/extraction_<horodatage>.log` (ligne `dolthub` du bilan et une ligne par symbole). Pour le cas mesuré : voir `docs/mesures_requetes.md`. **À mesurer avec `python tools/mesurer_requetes.py`.**
+Nombre de lignes et durée de la collecte complète : bilan du journal `logs/extraction_<horodatage>.log` (ligne `db` du bilan). Pour le cas fixe : `docs/mesures_requetes.md`.
 
 ---
 
@@ -134,8 +154,17 @@ Octets scannés estimés en dry run (gratuit), pour la même fenêtre et les mê
 
 C et D sont la même requête, au filtre `_PARTITIONTIME` près : si D lit nettement moins que C, l'élagage des partitions est prouvé. Le script écrit le rapport D/C sous le tableau.
 
-Chiffres : **à mesurer avec `python tools/mesurer_requetes.py`** (ou `--sans-execution` pour les seuls dry runs, gratuits), résultats dans [`docs/mesures_requetes.md`](mesures_requetes.md). Le volume total de la table (métadonnées, gratuit) y est aussi relevé.
+Résultats du 19 novembre 2026 (`python tools/mesurer_requetes.py`, détail dans [`docs/mesures_requetes.md`](mesures_requetes.md)). Volume de la table : 922 millions de lignes, 400 Go.
+
+| Version | Octets scannés (dry run) |
+|---|---|
+| A. `SELECT *` sans filtre | 400,0 Go |
+| B. `SELECT * ... LIMIT 10` | 400,0 Go : `LIMIT` ne réduit pas le volume lu |
+| C. colonnes utiles, sans filtre de partition | 33,1 Go |
+| D. requête optimisée | 0,19 Go |
+
+La projection seule divise le volume par 12 (A → C). Le filtre de partition le divise encore par environ 180 (C → D : D lit 0,6 % de C) : BigQuery élague bien les partitions avec la date écrite en littéral.
 
 ### Résultat
 
-Nombre de lignes (jour × pays), durée d'exécution et octets facturés de la requête optimisée : relevés par le même script, section « Exécution de la requête optimisée » de `docs/mesures_requetes.md`. À chaque collecte, le journal indique aussi le volume estimé et le nombre de lignes sauvegardées. **À mesurer avec `python tools/mesurer_requetes.py`.**
+Exécution de la requête optimisée (19 novembre 2026) : 217 lignes (jour × pays) en 2 à 3 s, environ 0,19 Go facturés au premier lancement (0 octet ensuite : BigQuery sert le résultat depuis son cache), dans l'offre gratuite de 1 To par mois. La collecte du même jour donne le même résultat (217 lignes, 0,19 Go estimés, seuil de sécurité de 10 Go).

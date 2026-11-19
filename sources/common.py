@@ -80,7 +80,7 @@ def get_http(http: requests.Session, url: str, quoi: str, **kwargs) -> requests.
     peut contenir une clé d'API en paramètre).
     """
     try:
-        r = http.get(url, timeout=TIMEOUT, **kwargs)
+        r = http.get(url, timeout=kwargs.pop("timeout", TIMEOUT), **kwargs)
     except requests.exceptions.Timeout:
         raise SourceError(f"{quoi} : délai de réponse dépassé") from None
     except requests.exceptions.RetryError:

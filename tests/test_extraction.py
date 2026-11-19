@@ -191,17 +191,20 @@ def test_dolthub_requete_lue_dans_sql_et_parametree():
     modele = db_dolthub.lire_sql("dolthub_ohlcv.sql")
     from datetime import date
     sql = db_dolthub.preparer_sql(modele, "XOM", date(2024, 1, 1), date(2025, 1, 1))
-    assert "act_symbol = 'XOM'" in sql and "`date` >= '2024-01-01'" in sql
+    assert "act_symbol IN ('XOM')" in sql and "'2024-01-02'" in sql
+    assert "'2024-01-06'" not in sql  # samedi exclu
+    sql = db_dolthub.preparer_sql(modele, ["XOM", "CVX"], date(2024, 1, 1), date(2024, 2, 1))
+    assert "act_symbol IN ('XOM', 'CVX')" in sql
     assert "--" not in sql and "SELECT *" not in sql
     with pytest.raises(SourceError):
         db_dolthub.preparer_sql(modele, "XOM' OR '1'='1", date(2024, 1, 1), date(2025, 1, 1))
 
 
-def test_dolthub_paquets_d_un_an():
+def test_dolthub_paquets_d_un_mois():
     from datetime import date
-    tranches = db_dolthub.paquets(date(2023, 6, 1), date(2025, 3, 1))
-    assert tranches == [(date(2023, 6, 1), date(2024, 1, 1)), (date(2024, 1, 1), date(2025, 1, 1)),
-                        (date(2025, 1, 1), date(2025, 3, 1))]
+    tranches = db_dolthub.paquets(date(2024, 11, 15), date(2025, 2, 10))
+    assert tranches == [(date(2024, 11, 15), date(2024, 12, 1)), (date(2024, 12, 1), date(2025, 1, 1)),
+                        (date(2025, 1, 1), date(2025, 2, 1)), (date(2025, 2, 1), date(2025, 2, 10))]
 
 
 # --- Big data : seuil de volume ---------------------------------------------

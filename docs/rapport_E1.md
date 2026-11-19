@@ -41,7 +41,7 @@ Projet individuel, mené avec une méthode agile adaptée à une personne seule 
 | 27 novembre | point d'avancement | `AVANCEMENT.md` |
 | 4 et 7 décembre | revue et oral blanc E1 | ce rapport |
 
-Sprint 0, cadrage et extraction des 5 sources : 25 septembre → 14 octobre (premiers commits). Du 15 octobre au 16 novembre, le dépôt n'a pas avancé. Sprints 1 à 3, collecte pérenne, Merise et RGPD, agrégation, import, API et documentation : rattrapés de façon intensive à partir du 17 novembre, un commit par compétence. Du 18 au 27 novembre : collecte réelle, mesures, test sous Windows et corrections, versionnés au fil de l'eau. Revue E1 le 4 décembre, oral blanc le 7 décembre. [C1.1]
+Sprint 0, cadrage et extraction des 5 sources : 25 septembre → 14 octobre (premiers commits). Le 30 octobre : première version de l'agrégation, du modèle de données, de la base et d'une API sans authentification. Du 17 au 19 novembre : refonte pour couvrir tous les critères (collecte pérenne, Merise et RGPD, import idempotent, API protégée, documentation). Du 19 au 27 novembre : collecte réelle, mesures, test sous Windows et corrections, versionnés au fil de l'eau. Revue E1 le 4 décembre, oral blanc le 7 décembre. [C1.1]
 
 ### 1.5 Spécifications techniques
 
@@ -68,19 +68,19 @@ Une source en échec est journalisée, les autres continuent. Cas testés sans r
 
 Les cinq natures sont couvertes : REST (EODHD), fichier (FRED, BCE), scraping (Wikipedia), base de données (DoltHub, en SQL), big data (GDELT sur BigQuery). [C1.7]
 
-Collecte réelle : [À COMPLÉTER : date, lignes par source lues dans le bilan du journal, échecs éventuels]. [C1.4]
+Collecte réelle du 19 novembre 2026 (bilans des journaux `logs/extraction_*.log`) : EODHD 1 516 lignes pour 6 tickers (environ un an, limite du plan gratuit) ; FRED et BCE 65 167 lignes ; Wikipedia 593 valeurs ; DoltHub 10 337 lignes en 71 appels ; GDELT 217 lignes (jour × pays) sur 30 jours. Échecs constatés puis corrigés : jeton EODHD de démonstration (403 sur 5 tickers), délai dépassé sur DoltHub (requête réécrite, voir C2), identifiants Google absents. Chaque échec a été journalisé sans arrêter les autres sources. [C1.4]
 
-Script, requêtes et configuration modèle sont versionnés ; données brutes et journaux en sont exclus. [À COMPLÉTER : push et invitation de l'enseignant]. [C1.6]
+Script, requêtes et configuration modèle sont versionnés ; données brutes et journaux en sont exclus. Le 19 novembre, le travail a été poussé sur la branche `bloc1` puis fusionné dans `main` (pull request n° 1), en conservant l'historique d'octobre. [À COMPLÉTER : invitation de l'enseignant vérifiée]. [C1.6]
 
 ## 3. C2 : requêtes SQL documentées et optimisées
 
 Deux requêtes, une par système et dans son langage, sont des fichiers de `sql/` lus par le code. Leur documentation suit le gabarit du cours : objectif, requête, choix, optimisation, mesure, résultat (`docs/requetes_sql.md`). [C2.1] [C2.2]
 
-**DoltHub.** Objectif : le long historique des cours US. Choix : filtre par symbole et par période, borne de fin exclue, aucune jointure (l'univers est relié dans PostgreSQL). Optimisation principale : la date, première colonne de la clé primaire, est comparée à deux dates écrites en littéral, sans fonction sur la colonne ; le moteur parcourt seulement la plage utile, ce que montre le plan `EXPLAIN`. S'y ajoutent le découpage en paquets d'un an contre le délai du serveur et la validation des paramètres. Nommer les colonnes est une bonne pratique (format stable), dont l'effet est chiffré par la mesure. [C2.2] [C2.3]
+**DoltHub.** Objectif : le long historique des cours US. Choix : filtre par symboles et par jours, aucune jointure (l'univers est relié dans PostgreSQL). Optimisation : ma première requête filtrait une plage de dates sur la clé primaire (date, act_symbol) ; en collecte réelle, DoltHub coupait chaque appel. Mes mesures sur l'API ont montré qu'une plage d'une semaine prend 40 s pour un symbole, alors qu'une recherche par valeurs exactes de la clé prend 0,4 s par jour. La requête envoie donc la liste exacte des jours ouvrés et des symboles : un mois pour sept symboles répond en 5 s. S'y ajoutent des paquets d'un mois et la validation des paramètres. [C2.2] [C2.3]
 
 **GDELT sur BigQuery.** Objectif : le ton quotidien de l'actualité par pays. Choix : cinq colonnes, sans noms d'acteurs ni URL ; filtre sur la date d'événement et les pays ; agrégation par jour et par pays. Optimisations : filtre sur la colonne de partition, dont la date est calculée et validée en Python puis écrite en littéral, car BigQuery n'élague les partitions qu'avec une expression constante ; projection des seules colonnes utiles ; agrégation côté serveur ; pas de `LIMIT` ; estimation gratuite avant exécution et plafond de facturation. [C2.2] [C2.3]
 
-Les mesures sont produites par `tools/mesurer_requetes.py`, jamais écrites à la main. Pour GDELT, la même requête est estimée avec et sans filtre de partition : l'écart prouve l'élagage. [À COMPLÉTER : durées, lignes et plans DoltHub ; octets des quatre versions GDELT ; volume de la table]. [C2.1] [C2.3]
+Les mesures sont produites par `tools/mesurer_requetes.py`, jamais écrites à la main. Pour GDELT, la même requête est estimée avec et sans filtre de partition : l'écart prouve l'élagage. Résultats du 19 novembre 2026 : sur DoltHub (XOM, une semaine), la version avec fonction sur la date dépasse le délai du serveur, la plage de dates prend 40 s et la requête par valeurs exactes 0,24 s, pour les mêmes 5 lignes (plus de 30 fois plus rapide sur chacun de mes lancements). Sur GDELT (table de 922 millions de lignes, 400 Go), `SELECT *` lit 400 Go, avec ou sans `LIMIT` ; les colonnes utiles sans filtre de partition, 33,1 Go ; la requête optimisée, 0,19 Go (0,6 % de la précédente) et renvoie 217 lignes en 2 à 3 s. [C2.1] [C2.3]
 
 ## 4. C3 : règles d'agrégation
 
