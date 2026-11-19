@@ -1,0 +1,5417 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API des signaux de trading explicables",
+    "description": "\nAPI REST **en lecture seule** du projet « Système de signaux de trading explicables par IA »\n(PFE Bachelor 3 Développeur Data & IA, ECE Lyon). Commanditaire (fictif) : un média financier\néducatif. Elle met à disposition les données agrégées dans PostgreSQL : référentiels, cours\nconsolidés, indicateurs macroéconomiques et énergie, sentiment de l'actualité (GDELT), table\nfinale `dataset_quotidien`, signaux du modèle et trades simulés.\n\n## Authentification\nChaque requête envoie une **clé d'API** dans l'en-tête `X-API-Key` :\n\n    curl -H \"X-API-Key: pfe_...\" http://127.0.0.1:8000/actifs\n\nLe serveur ne conserve que l'**empreinte SHA-256** de chaque clé (fichier `.env`, hors Git).\nRoutes publiques, sans clé : `/sante` (état du service, aucune donnée métier) et les pages de\ndocumentation `/docs`, `/redoc`, `/openapi.json` (le contrat de l'API, aucune donnée de la base).\nLes exemples de réponse sont illustratifs.\n\n## Autorisation : deux profils\n| Profil | Accès |\n|---|---|\n| `lecteur` | référentiels, actifs, cours, indicateurs, sentiment, dataset, signaux, trades |\n| `admin` | tout ce que voit `lecteur`, plus le journal des chargements et le contrôle des écarts entre sources |\n\n## Codes de réponse\n| Code | Signification |\n|---|---|\n| 200 | succès |\n| 400 | filtre invalide (code inconnu, période incohérente) |\n| 401 | clé absente ou invalide |\n| 403 | clé valide mais profil insuffisant |\n| 404 | ressource inexistante (ticker, indicateur) |\n| 422 | paramètre mal formé (date non ISO 8601, limit hors bornes...) |\n| 429 | trop de requêtes : limite par minute et par clé (`API_LIMITE_PAR_MINUTE`, 120 par défaut) ; voir l'en-tête `Retry-After` |\n| 503 | base de données indisponible |\n\n## Pagination\nToutes les listes sont paginées : `limit` (1 à 1000, défaut 100)\net `offset` (défaut 0). La réponse donne `total` et `offset_suivant` (null sur la dernière page).\nLes dates sont au format ISO 8601 (`AAAA-MM-JJ`).\n",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/sante": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "État du service",
+        "description": "Route **publique**, sans clé : indique si la base répond et la fraîcheur des données. Ne renvoie aucune donnée métier. Code 503 si la base est injoignable.",
+        "operationId": "sante_sante_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sante"
+                },
+                "example": {
+                  "statut": "ok",
+                  "base": "joignable",
+                  "dernier_jour_dataset": "2026-11-16",
+                  "dernier_chargement_reussi": "2026-11-17T06:12:40+01:00"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                },
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base injoignable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sante"
+                },
+                "example": {
+                  "statut": "degrade",
+                  "base": "injoignable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/moi": {
+      "get": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Profil de la clé utilisée",
+        "description": "Indique le profil (`lecteur` ou `admin`) et le nom technique de la clé envoyée dans `X-API-Key`. Permet de vérifier une clé sans lire de données.",
+        "operationId": "moi_moi_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Moi"
+                },
+                "example": {
+                  "profil": "lecteur",
+                  "nom_cle": "media-redaction",
+                  "routes_admin": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                },
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                },
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                },
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ]
+      }
+    },
+    "/marches": {
+      "get": {
+        "tags": [
+          "Référentiels"
+        ],
+        "summary": "Marchés de modélisation",
+        "description": "Les marchés pour lesquels un modèle est entraîné (US, EU, ENERGIE), avec le nombre d'actifs rattachés.",
+        "operationId": "marches_marches_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Marche_"
+                },
+                "example": {
+                  "total": 3,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "code_marche": "ENERGIE",
+                      "libelle": "Énergie",
+                      "description": "Valeurs et ETF du secteur énergie, toutes places",
+                      "nb_actifs": 7
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/places": {
+      "get": {
+        "tags": [
+          "Référentiels"
+        ],
+        "summary": "Places de cotation",
+        "description": "Places de cotation (suffixe du ticker EODHD), devise, fuseau horaire et pays.",
+        "operationId": "places_places_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Place_"
+                },
+                "example": {
+                  "total": 7,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "code_place": "PA",
+                      "nom": "Euronext Paris",
+                      "devise": "EUR",
+                      "fuseau_horaire": "Europe/Paris",
+                      "code_pays": "FR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/secteurs": {
+      "get": {
+        "tags": [
+          "Référentiels"
+        ],
+        "summary": "Secteurs GICS",
+        "description": "Nomenclature GICS à deux chiffres, libellés anglais et français.",
+        "operationId": "secteurs_secteurs_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Secteur_"
+                },
+                "example": {
+                  "total": 11,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "code_secteur": 10,
+                      "libelle_gics": "Energy",
+                      "libelle_fr": "Énergie"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/indices": {
+      "get": {
+        "tags": [
+          "Référentiels"
+        ],
+        "summary": "Indices boursiers",
+        "description": "Indices dont la composition est scrapée sur Wikipedia (S&P 500, CAC 40, Euro Stoxx 50), avec le nombre de membres actuels.",
+        "operationId": "indices_indices_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Indice_"
+                },
+                "example": {
+                  "total": 3,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "code_indice": "CAC40",
+                      "nom": "CAC 40",
+                      "nb_actifs": 40
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pays": {
+      "get": {
+        "tags": [
+          "Référentiels"
+        ],
+        "summary": "Pays du périmètre",
+        "description": "Pays des places de cotation et du sentiment GDELT (codes ISO 3166-1).",
+        "operationId": "pays_pays_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Pays_"
+                },
+                "example": {
+                  "total": 7,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "code_pays": "FR",
+                      "nom": "France",
+                      "zone_euro": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/actifs": {
+      "get": {
+        "tags": [
+          "Actifs et cours"
+        ],
+        "summary": "Univers d'actifs",
+        "description": "Actions et ETF suivis, filtrables par marché, secteur, indice, place et type. Un code de filtre inconnu renvoie 400 avec la liste des valeurs possibles.",
+        "operationId": "actifs_actifs_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "marche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z_]{1,10}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code marché : US, EU ou ENERGIE.",
+              "examples": [
+                "ENERGIE"
+              ],
+              "title": "Marche"
+            },
+            "description": "Code marché : US, EU ou ENERGIE."
+          },
+          {
+            "name": "secteur",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 99,
+                  "minimum": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code secteur GICS (10 = Énergie).",
+              "examples": [
+                10
+              ],
+              "title": "Secteur"
+            },
+            "description": "Code secteur GICS (10 = Énergie)."
+          },
+          {
+            "name": "indice",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9]{1,10}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code indice : SP500, CAC40 ou SX5E.",
+              "examples": [
+                "CAC40"
+              ],
+              "title": "Indice"
+            },
+            "description": "Code indice : SP500, CAC40 ou SX5E."
+          },
+          {
+            "name": "place",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{1,10}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code place : US, PA, XETRA...",
+              "examples": [
+                "PA"
+              ],
+              "title": "Place"
+            },
+            "description": "Code place : US, PA, XETRA..."
+          },
+          {
+            "name": "type_actif",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ACTION",
+                    "ETF"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ACTION ou ETF.",
+              "title": "Type Actif"
+            },
+            "description": "ACTION ou ETF."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Actif_"
+                },
+                "example": {
+                  "total": 92,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "ticker": "TTE.PA",
+                      "symbole": "TTE",
+                      "nom": "TotalEnergies",
+                      "type_actif": "ACTION",
+                      "code_place": "PA",
+                      "code_marche": "ENERGIE",
+                      "code_secteur": 10,
+                      "secteur": "Énergie",
+                      "indices": [
+                        "CAC40",
+                        "SX5E"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Marché inconnu : XX. Valeurs possibles : ENERGIE, EU, US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/actifs/{ticker}": {
+      "get": {
+        "tags": [
+          "Actifs et cours"
+        ],
+        "summary": "Un actif par son ticker",
+        "description": "Fiche d'un actif : nom, place, marché, secteur, indices dont il est membre.",
+        "operationId": "actif_actifs__ticker__get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9][A-Z0-9.\\-]{0,31}$",
+              "description": "Ticker EODHD en majuscules (symbole.place).",
+              "examples": [
+                "TTE.PA"
+              ],
+              "title": "Ticker"
+            },
+            "description": "Ticker EODHD en majuscules (symbole.place)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Actif"
+                },
+                "example": {
+                  "ticker": "TTE.PA",
+                  "symbole": "TTE",
+                  "nom": "TotalEnergies",
+                  "type_actif": "ACTION",
+                  "code_place": "PA",
+                  "code_marche": "ENERGIE",
+                  "code_secteur": 10,
+                  "secteur": "Énergie",
+                  "indices": [
+                    "CAC40",
+                    "SX5E"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Actif introuvable : ZZZ.US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/actifs/{ticker}/cours": {
+      "get": {
+        "tags": [
+          "Actifs et cours"
+        ],
+        "summary": "Cours consolidés d'un actif",
+        "description": "Un cours par jour de cotation, du plus ancien au plus récent. Quand deux sources donnent le même jour, la source prioritaire l'emporte (EODHD puis DoltHub, règle RG11).",
+        "operationId": "cours_actifs__ticker__cours_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9][A-Z0-9.\\-]{0,31}$",
+              "description": "Ticker EODHD en majuscules (symbole.place).",
+              "examples": [
+                "TTE.PA"
+              ],
+              "title": "Ticker"
+            },
+            "description": "Ticker EODHD en majuscules (symbole.place)."
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-01-02"
+              ],
+              "title": "Debut"
+            },
+            "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-11-16"
+              ],
+              "title": "Fin"
+            },
+            "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Cours_"
+                },
+                "example": {
+                  "total": 1480,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "jour": "2026-11-16",
+                      "ouverture": 58.12,
+                      "plus_haut": 58.94,
+                      "plus_bas": 57.8,
+                      "cloture": 58.61,
+                      "cloture_ajustee": 58.61,
+                      "volume": 4123500,
+                      "source": "eodhd"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Marché inconnu : XX. Valeurs possibles : ENERGIE, EU, US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Actif introuvable : ZZZ.US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/indicateurs": {
+      "get": {
+        "tags": [
+          "Macroéconomie et sentiment"
+        ],
+        "summary": "Indicateurs macroéconomiques et énergie",
+        "description": "VIX, pétrole WTI et Brent, gaz Henry Hub, taux de la Fed (FRED), inflation de la zone euro (BCE), avec la date de leur dernière observation.",
+        "operationId": "indicateurs_indicateurs_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "perimetre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "US",
+                    "ZONE_EURO",
+                    "MONDE"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Périmètre géographique.",
+              "title": "Perimetre"
+            },
+            "description": "Périmètre géographique."
+          },
+          {
+            "name": "frequence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "J",
+                    "M"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "J = quotidien, M = mensuel.",
+              "title": "Frequence"
+            },
+            "description": "J = quotidien, M = mensuel."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Indicateur_"
+                },
+                "example": {
+                  "total": 6,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "code_indicateur": "WTI",
+                      "libelle": "Pétrole brut WTI (Cushing)",
+                      "unite": "USD/baril",
+                      "frequence": "J",
+                      "perimetre": "US",
+                      "source": "fred",
+                      "delai_publication_jours": 1,
+                      "derniere_observation": "2026-11-13"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/indicateurs/{code}/observations": {
+      "get": {
+        "tags": [
+          "Macroéconomie et sentiment"
+        ],
+        "summary": "Observations d'un indicateur",
+        "description": "Valeurs d'un indicateur, de la plus ancienne à la plus récente. `date_disponibilite` est le premier jour où la valeur était connue : c'est elle que le modèle utilise, pour éviter toute fuite d'information (RG15).",
+        "operationId": "observations_indicateurs__code__observations_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z_]{1,20}$",
+              "description": "Code de l'indicateur.",
+              "examples": [
+                "WTI"
+              ],
+              "title": "Code"
+            },
+            "description": "Code de l'indicateur."
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-01-02"
+              ],
+              "title": "Debut"
+            },
+            "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-11-16"
+              ],
+              "title": "Fin"
+            },
+            "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Observation_"
+                },
+                "example": {
+                  "total": 1510,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "date_observation": "2026-11-13",
+                      "valeur": 71.42,
+                      "date_disponibilite": "2026-11-14"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Marché inconnu : XX. Valeurs possibles : ENERGIE, EU, US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Indicateur introuvable : PETROLE."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sentiment": {
+      "get": {
+        "tags": [
+          "Macroéconomie et sentiment"
+        ],
+        "summary": "Sentiment de l'actualité par pays et par jour",
+        "description": "Agrégats GDELT 2.0 : nombre d'événements et de mentions, ton moyen, score Goldstein moyen. Aucune donnée personnelle (agrégat national).",
+        "operationId": "sentiment_sentiment_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pays",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code pays ISO 3166-1 (US, FR, DE...).",
+              "examples": [
+                "FR"
+              ],
+              "title": "Pays"
+            },
+            "description": "Code pays ISO 3166-1 (US, FR, DE...)."
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-01-02"
+              ],
+              "title": "Debut"
+            },
+            "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-11-16"
+              ],
+              "title": "Fin"
+            },
+            "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Sentiment_"
+                },
+                "example": {
+                  "total": 4200,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "code_pays": "FR",
+                      "jour": "2026-11-15",
+                      "nb_evenements": 18342,
+                      "nb_mentions": 121904,
+                      "ton_moyen": -2.4183,
+                      "goldstein_moyen": 0.412
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Marché inconnu : XX. Valeurs possibles : ENERGIE, EU, US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dataset": {
+      "get": {
+        "tags": [
+          "Dataset et signaux"
+        ],
+        "summary": "Table finale du modèle (dataset_quotidien)",
+        "description": "Une ligne par actif et par jour de cotation : cours consolidé, dernière valeur disponible de chaque indicateur (RG15) et sentiment du pays de la place la veille (RG16). Trié par jour puis ticker.",
+        "operationId": "dataset_dataset_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jour",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Un seul jour, ISO 8601.",
+              "examples": [
+                "2026-11-16"
+              ],
+              "title": "Jour"
+            },
+            "description": "Un seul jour, ISO 8601."
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-01-02"
+              ],
+              "title": "Debut"
+            },
+            "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-11-16"
+              ],
+              "title": "Fin"
+            },
+            "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "marche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z_]{1,10}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code marché : US, EU ou ENERGIE.",
+              "examples": [
+                "ENERGIE"
+              ],
+              "title": "Marche"
+            },
+            "description": "Code marché : US, EU ou ENERGIE."
+          },
+          {
+            "name": "ticker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9][A-Z0-9.\\-]{0,31}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ticker EODHD (symbole.place).",
+              "examples": [
+                "XOM.US"
+              ],
+              "title": "Ticker"
+            },
+            "description": "Ticker EODHD (symbole.place)."
+          },
+          {
+            "name": "pays",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code pays ISO 3166-1 (US, FR, DE...).",
+              "examples": [
+                "FR"
+              ],
+              "title": "Pays"
+            },
+            "description": "Code pays ISO 3166-1 (US, FR, DE...)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_LigneDataset_"
+                },
+                "example": {
+                  "total": 98450,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "ticker": "XOM.US",
+                      "jour": "2026-11-16",
+                      "code_marche": "ENERGIE",
+                      "code_place": "US",
+                      "code_pays": "US",
+                      "code_secteur": 10,
+                      "type_actif": "ACTION",
+                      "ouverture": 117.3,
+                      "plus_haut": 118.45,
+                      "plus_bas": 116.9,
+                      "cloture": 118.02,
+                      "cloture_ajustee": 118.02,
+                      "volume": 15230400,
+                      "source_cours": "eodhd",
+                      "vix": 16.21,
+                      "petrole_wti": 71.42,
+                      "petrole_brent": 75.1,
+                      "gaz_henry_hub": 3.12,
+                      "taux_fed": 4.33,
+                      "inflation_zone_euro": 2.1,
+                      "sentiment_jour": "2026-11-15",
+                      "nb_evenements": 98211,
+                      "nb_mentions": 702133,
+                      "ton_moyen": -2.9134,
+                      "goldstein_moyen": 0.287
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Marché inconnu : XX. Valeurs possibles : ENERGIE, EU, US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/signaux": {
+      "get": {
+        "tags": [
+          "Dataset et signaux"
+        ],
+        "summary": "Signaux explicables du modèle",
+        "description": "Décision ACHAT, VENTE ou NEUTRE par actif et par jour, probabilité de hausse et explication (contributions des variables). Liste vide tant qu'aucun modèle n'a été entraîné (bloc 2).",
+        "operationId": "signaux_signaux_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9][A-Z0-9.\\-]{0,31}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ticker EODHD (symbole.place).",
+              "examples": [
+                "XOM.US"
+              ],
+              "title": "Ticker"
+            },
+            "description": "Ticker EODHD (symbole.place)."
+          },
+          {
+            "name": "jour",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Un seul jour, ISO 8601.",
+              "examples": [
+                "2026-11-16"
+              ],
+              "title": "Jour"
+            },
+            "description": "Un seul jour, ISO 8601."
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-01-02"
+              ],
+              "title": "Debut"
+            },
+            "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-11-16"
+              ],
+              "title": "Fin"
+            },
+            "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "marche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z_]{1,10}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code marché : US, EU ou ENERGIE.",
+              "examples": [
+                "ENERGIE"
+              ],
+              "title": "Marche"
+            },
+            "description": "Code marché : US, EU ou ENERGIE."
+          },
+          {
+            "name": "decision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ACHAT",
+                    "VENTE",
+                    "NEUTRE"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Type de signal.",
+              "title": "Decision"
+            },
+            "description": "Type de signal."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Signal_"
+                },
+                "example": {
+                  "total": 1,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "ticker": "TTE.PA",
+                      "jour": "2026-11-16",
+                      "decision": "ACHAT",
+                      "probabilite_hausse": 0.6412,
+                      "resume_explication": "Hausse du Brent sur 5 jours et ton de l'actualité française en amélioration.",
+                      "explication": {
+                        "petrole_brent": 0.21,
+                        "ton_moyen": 0.08,
+                        "vix": -0.03
+                      },
+                      "modele": "xgb_energie",
+                      "version_modele": "1.0",
+                      "code_marche_modele": "ENERGIE"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Marché inconnu : XX. Valeurs possibles : ENERGIE, EU, US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trades": {
+      "get": {
+        "tags": [
+          "Dataset et signaux"
+        ],
+        "summary": "Trades simulés (paper trading)",
+        "description": "Trades fictifs déclenchés par les signaux : jamais d'ordre réel. `rendement` est null tant que le trade est ouvert. Liste vide tant qu'aucun modèle n'a tourné.",
+        "operationId": "trades_trades_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9][A-Z0-9.\\-]{0,31}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ticker EODHD (symbole.place).",
+              "examples": [
+                "XOM.US"
+              ],
+              "title": "Ticker"
+            },
+            "description": "Ticker EODHD (symbole.place)."
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date d'entrée minimale, ISO 8601.",
+              "examples": [
+                "2026-01-02"
+              ],
+              "title": "Debut"
+            },
+            "description": "Date d'entrée minimale, ISO 8601."
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date d'entrée maximale, ISO 8601.",
+              "examples": [
+                "2026-11-16"
+              ],
+              "title": "Fin"
+            },
+            "description": "Date d'entrée maximale, ISO 8601."
+          },
+          {
+            "name": "ouvert",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "true : trades encore ouverts ; false : clôturés.",
+              "title": "Ouvert"
+            },
+            "description": "true : trades encore ouverts ; false : clôturés."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Trade_"
+                },
+                "example": {
+                  "total": 1,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "ticker": "TTE.PA",
+                      "jour_signal": "2026-11-16",
+                      "sens": "LONG",
+                      "date_entree": "2026-11-17",
+                      "prix_entree": 58.7,
+                      "quantite": 100.0,
+                      "frais": 1.5
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Marché inconnu : XX. Valeurs possibles : ENERGIE, EU, US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chargements": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Journal des chargements",
+        "description": "Chaque exécution d'une étape de `aggregate.py` : lignes lues, écrites, déjà présentes (preuve d'idempotence) et rejetées par motif. Du plus récent au plus ancien. Profil `admin` requis.",
+        "operationId": "chargements_chargements_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "etape",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z_]{1,20}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Étape : univers, macro, dolthub, eodhd, gdelt, dataset.",
+              "examples": [
+                "eodhd"
+              ],
+              "title": "Etape"
+            },
+            "description": "Étape : univers, macro, dolthub, eodhd, gdelt, dataset."
+          },
+          {
+            "name": "statut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EN_COURS",
+                    "SUCCES",
+                    "ECHEC"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Statut de l'exécution.",
+              "title": "Statut"
+            },
+            "description": "Statut de l'exécution."
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-01-02"
+              ],
+              "title": "Debut"
+            },
+            "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-11-16"
+              ],
+              "title": "Fin"
+            },
+            "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Chargement_"
+                },
+                "example": {
+                  "total": 37,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "id_execution": 412,
+                      "etape": "eodhd",
+                      "source": "eodhd",
+                      "fichier_brut": "data/raw/eodhd/20261117T061002_eod.csv",
+                      "debut": "2026-11-17T06:10:05+01:00",
+                      "fin": "2026-11-17T06:10:09+01:00",
+                      "statut": "SUCCES",
+                      "lignes_lues": 1260,
+                      "lignes_ecrites": 6,
+                      "lignes_deja_presentes": 1252,
+                      "rejets": [
+                        {
+                          "motif": "INCOHERENCE_OHLC",
+                          "libelle": "Bougie incohérente (plus haut < plus bas, ouverture ou clôture hors bornes)",
+                          "nb_lignes": 2
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Marché inconnu : XX. Valeurs possibles : ENERGIE, EU, US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Profil insuffisant pour cette route",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Droits insuffisants : profil « admin » requis, votre clé a le profil « lecteur »."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/controles/ecarts-sources": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Écarts de clôture entre sources",
+        "description": "Contrôle qualité : pour un même actif et un même jour, écart entre les clôtures données par deux sources (EODHD et DoltHub). Trié du plus grand écart au plus petit. Profil `admin` requis.",
+        "operationId": "ecarts_sources_controles_ecarts_sources_get",
+        "security": [
+          {
+            "CleAPI": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9][A-Z0-9.\\-]{0,31}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ticker EODHD (symbole.place).",
+              "examples": [
+                "XOM.US"
+              ],
+              "title": "Ticker"
+            },
+            "description": "Ticker EODHD (symbole.place)."
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-01-02"
+              ],
+              "title": "Debut"
+            },
+            "description": "Date de début incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ).",
+              "examples": [
+                "2026-11-16"
+              ],
+              "title": "Fin"
+            },
+            "description": "Date de fin incluse, ISO 8601 (AAAA-MM-JJ)."
+          },
+          {
+            "name": "ecart_min_pct",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 100,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ne garder que les écarts d'au moins ce pourcentage.",
+              "examples": [
+                1.0
+              ],
+              "title": "Ecart Min Pct"
+            },
+            "description": "Ne garder que les écarts d'au moins ce pourcentage."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Nombre de lignes par page (1 à 1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Nombre de lignes par page (1 à 1000)."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000000,
+              "minimum": 0,
+              "description": "Nombre de lignes à sauter (0 = première page).",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Nombre de lignes à sauter (0 = première page)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EcartSources_"
+                },
+                "example": {
+                  "total": 12,
+                  "limit": 100,
+                  "offset": 0,
+                  "elements": [
+                    {
+                      "ticker": "AAPL.US",
+                      "jour": "2025-06-02",
+                      "source_1": "dolthub",
+                      "cloture_1": 201.7,
+                      "source_2": "eodhd",
+                      "cloture_2": 201.45,
+                      "ecart_pct": 0.1241
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtre invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Marché inconnu : XX. Valeurs possibles : ENERGIE, EU, US."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Clé d'API absente ou invalide",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Clé d'API absente : en-tête X-API-Key requis."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Profil insuffisant pour cette route",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Droits insuffisants : profil « admin » requis, votre clé a le profil « lecteur »."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de débit dépassée (en-tête Retry-After)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Trop de requêtes : 120 par minute au maximum. Réessayer dans 42 s."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de données indisponible",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Base de données indisponible. Réessayer plus tard."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Paramètre mal formé (validation automatique)",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": [
+                    {
+                      "type": "date_from_datetime_parsing",
+                      "loc": [
+                        "query",
+                        "debut"
+                      ],
+                      "msg": "Input should be a valid date or datetime, month value is outside expected range",
+                      "input": "2026-13-01"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurValidation"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Actif": {
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "title": "Ticker",
+            "description": "Ticker au format EODHD : symbole.place"
+          },
+          "symbole": {
+            "type": "string",
+            "title": "Symbole"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "type_actif": {
+            "type": "string",
+            "title": "Type Actif",
+            "description": "ACTION ou ETF"
+          },
+          "code_place": {
+            "type": "string",
+            "title": "Code Place"
+          },
+          "code_marche": {
+            "type": "string",
+            "title": "Code Marche"
+          },
+          "code_secteur": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Secteur"
+          },
+          "secteur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secteur",
+            "description": "Libellé français du secteur GICS"
+          },
+          "indices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Indices",
+            "description": "Indices dont l'actif est membre aujourd'hui"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticker",
+          "symbole",
+          "nom",
+          "type_actif",
+          "code_place",
+          "code_marche",
+          "code_secteur",
+          "secteur",
+          "indices"
+        ],
+        "title": "Actif",
+        "examples": [
+          {
+            "code_marche": "ENERGIE",
+            "code_place": "PA",
+            "code_secteur": 10,
+            "indices": [
+              "CAC40",
+              "SX5E"
+            ],
+            "nom": "TotalEnergies",
+            "secteur": "Énergie",
+            "symbole": "TTE",
+            "ticker": "TTE.PA",
+            "type_actif": "ACTION"
+          }
+        ]
+      },
+      "Chargement": {
+        "properties": {
+          "id_execution": {
+            "type": "integer",
+            "title": "Id Execution",
+            "description": "Numéro de l'exécution dans le journal des chargements"
+          },
+          "etape": {
+            "type": "string",
+            "title": "Etape"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "fichier_brut": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fichier Brut",
+            "description": "Chemin relatif dans data/raw"
+          },
+          "debut": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Debut"
+          },
+          "fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fin"
+          },
+          "statut": {
+            "type": "string",
+            "title": "Statut",
+            "description": "EN_COURS, SUCCES ou ECHEC"
+          },
+          "lignes_lues": {
+            "type": "integer",
+            "title": "Lignes Lues"
+          },
+          "lignes_ecrites": {
+            "type": "integer",
+            "title": "Lignes Ecrites"
+          },
+          "lignes_deja_presentes": {
+            "type": "integer",
+            "title": "Lignes Deja Presentes",
+            "description": "Lignes valides ignorées car déjà en base (idempotence)"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "rejets": {
+            "items": {
+              "$ref": "#/components/schemas/Rejet"
+            },
+            "type": "array",
+            "title": "Rejets",
+            "description": "Lignes rejetées, par motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id_execution",
+          "etape",
+          "source",
+          "fichier_brut",
+          "debut",
+          "fin",
+          "statut",
+          "lignes_lues",
+          "lignes_ecrites",
+          "lignes_deja_presentes",
+          "message",
+          "rejets"
+        ],
+        "title": "Chargement",
+        "examples": [
+          {
+            "debut": "2026-11-17T06:10:05+01:00",
+            "etape": "eodhd",
+            "fichier_brut": "data/raw/eodhd/20261117T061002_eod.csv",
+            "fin": "2026-11-17T06:10:09+01:00",
+            "id_execution": 412,
+            "lignes_deja_presentes": 1252,
+            "lignes_ecrites": 6,
+            "lignes_lues": 1260,
+            "rejets": [
+              {
+                "libelle": "Bougie incohérente (plus haut < plus bas, ouverture ou clôture hors bornes)",
+                "motif": "INCOHERENCE_OHLC",
+                "nb_lignes": 2
+              }
+            ],
+            "source": "eodhd",
+            "statut": "SUCCES"
+          }
+        ]
+      },
+      "Cours": {
+        "properties": {
+          "jour": {
+            "type": "string",
+            "format": "date",
+            "title": "Jour"
+          },
+          "ouverture": {
+            "type": "number",
+            "title": "Ouverture"
+          },
+          "plus_haut": {
+            "type": "number",
+            "title": "Plus Haut"
+          },
+          "plus_bas": {
+            "type": "number",
+            "title": "Plus Bas"
+          },
+          "cloture": {
+            "type": "number",
+            "title": "Cloture"
+          },
+          "cloture_ajustee": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloture Ajustee",
+            "description": "Fournie par EODHD seulement"
+          },
+          "volume": {
+            "type": "integer",
+            "title": "Volume"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Source retenue pour ce jour (priorité RG11)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jour",
+          "ouverture",
+          "plus_haut",
+          "plus_bas",
+          "cloture",
+          "cloture_ajustee",
+          "volume",
+          "source"
+        ],
+        "title": "Cours",
+        "examples": [
+          {
+            "cloture": 58.61,
+            "cloture_ajustee": 58.61,
+            "jour": "2026-11-16",
+            "ouverture": 58.12,
+            "plus_bas": 57.8,
+            "plus_haut": 58.94,
+            "source": "eodhd",
+            "volume": 4123500
+          }
+        ]
+      },
+      "DetailValidation": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Type d'erreur de validation"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Loc",
+            "description": "Emplacement du paramètre fautif"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Msg"
+          },
+          "input": {
+            "title": "Input"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "loc",
+          "msg"
+        ],
+        "title": "DetailValidation"
+      },
+      "EcartSources": {
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "jour": {
+            "type": "string",
+            "format": "date",
+            "title": "Jour"
+          },
+          "source_1": {
+            "type": "string",
+            "title": "Source 1"
+          },
+          "cloture_1": {
+            "type": "number",
+            "title": "Cloture 1"
+          },
+          "source_2": {
+            "type": "string",
+            "title": "Source 2"
+          },
+          "cloture_2": {
+            "type": "number",
+            "title": "Cloture 2"
+          },
+          "ecart_pct": {
+            "type": "number",
+            "title": "Ecart Pct",
+            "description": "Écart de clôture en % de la clôture de source_2"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticker",
+          "jour",
+          "source_1",
+          "cloture_1",
+          "source_2",
+          "cloture_2",
+          "ecart_pct"
+        ],
+        "title": "EcartSources",
+        "examples": [
+          {
+            "cloture_1": 201.7,
+            "cloture_2": 201.45,
+            "ecart_pct": 0.1241,
+            "jour": "2025-06-02",
+            "source_1": "dolthub",
+            "source_2": "eodhd",
+            "ticker": "AAPL.US"
+          }
+        ]
+      },
+      "Erreur": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "Message d'erreur lisible, sans détail technique"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Erreur",
+        "examples": [
+          {
+            "detail": "Clé d'API invalide."
+          }
+        ]
+      },
+      "ErreurValidation": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/DetailValidation"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErreurValidation",
+        "description": "Réponse 422 : un ou plusieurs paramètres mal formés."
+      },
+      "Indicateur": {
+        "properties": {
+          "code_indicateur": {
+            "type": "string",
+            "title": "Code Indicateur"
+          },
+          "libelle": {
+            "type": "string",
+            "title": "Libelle"
+          },
+          "unite": {
+            "type": "string",
+            "title": "Unite"
+          },
+          "frequence": {
+            "type": "string",
+            "title": "Frequence",
+            "description": "J (quotidien) ou M (mensuel)"
+          },
+          "perimetre": {
+            "type": "string",
+            "title": "Perimetre",
+            "description": "US, ZONE_EURO ou MONDE"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "delai_publication_jours": {
+            "type": "integer",
+            "title": "Delai Publication Jours"
+          },
+          "derniere_observation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derniere Observation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_indicateur",
+          "libelle",
+          "unite",
+          "frequence",
+          "perimetre",
+          "source",
+          "delai_publication_jours",
+          "derniere_observation"
+        ],
+        "title": "Indicateur",
+        "examples": [
+          {
+            "code_indicateur": "WTI",
+            "delai_publication_jours": 1,
+            "derniere_observation": "2026-11-13",
+            "frequence": "J",
+            "libelle": "Pétrole brut WTI (Cushing)",
+            "perimetre": "US",
+            "source": "fred",
+            "unite": "USD/baril"
+          }
+        ]
+      },
+      "Indice": {
+        "properties": {
+          "code_indice": {
+            "type": "string",
+            "title": "Code Indice"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "nb_actifs": {
+            "type": "integer",
+            "title": "Nb Actifs",
+            "description": "Nombre d'actifs actuellement membres"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_indice",
+          "nom",
+          "nb_actifs"
+        ],
+        "title": "Indice",
+        "examples": [
+          {
+            "code_indice": "CAC40",
+            "nb_actifs": 40,
+            "nom": "CAC 40"
+          }
+        ]
+      },
+      "LigneDataset": {
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "jour": {
+            "type": "string",
+            "format": "date",
+            "title": "Jour"
+          },
+          "code_marche": {
+            "type": "string",
+            "title": "Code Marche"
+          },
+          "code_place": {
+            "type": "string",
+            "title": "Code Place"
+          },
+          "code_pays": {
+            "type": "string",
+            "title": "Code Pays"
+          },
+          "code_secteur": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Secteur"
+          },
+          "type_actif": {
+            "type": "string",
+            "title": "Type Actif"
+          },
+          "ouverture": {
+            "type": "number",
+            "title": "Ouverture"
+          },
+          "plus_haut": {
+            "type": "number",
+            "title": "Plus Haut"
+          },
+          "plus_bas": {
+            "type": "number",
+            "title": "Plus Bas"
+          },
+          "cloture": {
+            "type": "number",
+            "title": "Cloture"
+          },
+          "cloture_ajustee": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloture Ajustee"
+          },
+          "volume": {
+            "type": "integer",
+            "title": "Volume"
+          },
+          "source_cours": {
+            "type": "string",
+            "title": "Source Cours"
+          },
+          "vix": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vix",
+            "description": "Dernière valeur disponible au jour J (RG15)"
+          },
+          "petrole_wti": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Petrole Wti"
+          },
+          "petrole_brent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Petrole Brent"
+          },
+          "gaz_henry_hub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gaz Henry Hub"
+          },
+          "taux_fed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taux Fed"
+          },
+          "inflation_zone_euro": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inflation Zone Euro"
+          },
+          "sentiment_jour": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentiment Jour",
+            "description": "Jour du sentiment retenu, strictement avant J (RG16)"
+          },
+          "nb_evenements": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nb Evenements"
+          },
+          "nb_mentions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nb Mentions"
+          },
+          "ton_moyen": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ton Moyen"
+          },
+          "goldstein_moyen": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goldstein Moyen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticker",
+          "jour",
+          "code_marche",
+          "code_place",
+          "code_pays",
+          "code_secteur",
+          "type_actif",
+          "ouverture",
+          "plus_haut",
+          "plus_bas",
+          "cloture",
+          "cloture_ajustee",
+          "volume",
+          "source_cours",
+          "vix",
+          "petrole_wti",
+          "petrole_brent",
+          "gaz_henry_hub",
+          "taux_fed",
+          "inflation_zone_euro",
+          "sentiment_jour",
+          "nb_evenements",
+          "nb_mentions",
+          "ton_moyen",
+          "goldstein_moyen"
+        ],
+        "title": "LigneDataset",
+        "examples": [
+          {
+            "cloture": 118.02,
+            "cloture_ajustee": 118.02,
+            "code_marche": "ENERGIE",
+            "code_pays": "US",
+            "code_place": "US",
+            "code_secteur": 10,
+            "gaz_henry_hub": 3.12,
+            "goldstein_moyen": 0.287,
+            "inflation_zone_euro": 2.1,
+            "jour": "2026-11-16",
+            "nb_evenements": 98211,
+            "nb_mentions": 702133,
+            "ouverture": 117.3,
+            "petrole_brent": 75.1,
+            "petrole_wti": 71.42,
+            "plus_bas": 116.9,
+            "plus_haut": 118.45,
+            "sentiment_jour": "2026-11-15",
+            "source_cours": "eodhd",
+            "taux_fed": 4.33,
+            "ticker": "XOM.US",
+            "ton_moyen": -2.9134,
+            "type_actif": "ACTION",
+            "vix": 16.21,
+            "volume": 15230400
+          }
+        ]
+      },
+      "Marche": {
+        "properties": {
+          "code_marche": {
+            "type": "string",
+            "title": "Code Marche"
+          },
+          "libelle": {
+            "type": "string",
+            "title": "Libelle"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "nb_actifs": {
+            "type": "integer",
+            "title": "Nb Actifs",
+            "description": "Nombre d'actifs rattachés au marché"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_marche",
+          "libelle",
+          "description",
+          "nb_actifs"
+        ],
+        "title": "Marche",
+        "examples": [
+          {
+            "code_marche": "ENERGIE",
+            "description": "Valeurs et ETF du secteur énergie, toutes places",
+            "libelle": "Énergie",
+            "nb_actifs": 7
+          }
+        ]
+      },
+      "Moi": {
+        "properties": {
+          "profil": {
+            "type": "string",
+            "title": "Profil",
+            "description": "lecteur ou admin"
+          },
+          "nom_cle": {
+            "type": "string",
+            "title": "Nom Cle",
+            "description": "Identifiant technique de la clé (non nominatif)"
+          },
+          "routes_admin": {
+            "type": "boolean",
+            "title": "Routes Admin",
+            "description": "Vrai si la clé ouvre les routes d'administration"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profil",
+          "nom_cle",
+          "routes_admin"
+        ],
+        "title": "Moi",
+        "examples": [
+          {
+            "nom_cle": "media-redaction",
+            "profil": "lecteur",
+            "routes_admin": false
+          }
+        ]
+      },
+      "Observation": {
+        "properties": {
+          "date_observation": {
+            "type": "string",
+            "format": "date",
+            "title": "Date Observation",
+            "description": "Pour une série mensuelle : 1er jour du mois"
+          },
+          "valeur": {
+            "type": "number",
+            "title": "Valeur"
+          },
+          "date_disponibilite": {
+            "type": "string",
+            "format": "date",
+            "title": "Date Disponibilite",
+            "description": "Premier jour où la valeur est connue (RG15)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_observation",
+          "valeur",
+          "date_disponibilite"
+        ],
+        "title": "Observation",
+        "examples": [
+          {
+            "date_disponibilite": "2026-11-14",
+            "date_observation": "2026-11-13",
+            "valeur": 71.42
+          }
+        ]
+      },
+      "Page_Actif_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Actif"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Actif]"
+      },
+      "Page_Chargement_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Chargement"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Chargement]"
+      },
+      "Page_Cours_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Cours"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Cours]"
+      },
+      "Page_EcartSources_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/EcartSources"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[EcartSources]"
+      },
+      "Page_Indicateur_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Indicateur"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Indicateur]"
+      },
+      "Page_Indice_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Indice"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Indice]"
+      },
+      "Page_LigneDataset_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/LigneDataset"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[LigneDataset]"
+      },
+      "Page_Marche_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Marche"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Marche]"
+      },
+      "Page_Observation_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Observation]"
+      },
+      "Page_Pays_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Pays"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Pays]"
+      },
+      "Page_Place_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Place]"
+      },
+      "Page_Secteur_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Secteur"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Secteur]"
+      },
+      "Page_Sentiment_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Sentiment"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Sentiment]"
+      },
+      "Page_Signal_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Signal"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Signal]"
+      },
+      "Page_Trade_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Nombre total de lignes correspondant aux filtres"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Taille de page demandée"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "description": "Rang de la première ligne de la page (0 = début)"
+          },
+          "offset_suivant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offset Suivant",
+            "description": "offset de la page suivante, null si dernière page"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Trade"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "offset_suivant",
+          "elements"
+        ],
+        "title": "Page[Trade]"
+      },
+      "Pays": {
+        "properties": {
+          "code_pays": {
+            "type": "string",
+            "title": "Code Pays",
+            "description": "Code ISO 3166-1 alpha-2"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "zone_euro": {
+            "type": "boolean",
+            "title": "Zone Euro"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_pays",
+          "nom",
+          "zone_euro"
+        ],
+        "title": "Pays",
+        "examples": [
+          {
+            "code_pays": "FR",
+            "nom": "France",
+            "zone_euro": true
+          }
+        ]
+      },
+      "Place": {
+        "properties": {
+          "code_place": {
+            "type": "string",
+            "title": "Code Place",
+            "description": "Suffixe du ticker EODHD"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "devise": {
+            "type": "string",
+            "title": "Devise"
+          },
+          "fuseau_horaire": {
+            "type": "string",
+            "title": "Fuseau Horaire"
+          },
+          "code_pays": {
+            "type": "string",
+            "title": "Code Pays"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_place",
+          "nom",
+          "devise",
+          "fuseau_horaire",
+          "code_pays"
+        ],
+        "title": "Place",
+        "examples": [
+          {
+            "code_pays": "FR",
+            "code_place": "PA",
+            "devise": "EUR",
+            "fuseau_horaire": "Europe/Paris",
+            "nom": "Euronext Paris"
+          }
+        ]
+      },
+      "Rejet": {
+        "properties": {
+          "motif": {
+            "type": "string",
+            "title": "Motif"
+          },
+          "libelle": {
+            "type": "string",
+            "title": "Libelle"
+          },
+          "nb_lignes": {
+            "type": "integer",
+            "title": "Nb Lignes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motif",
+          "libelle",
+          "nb_lignes"
+        ],
+        "title": "Rejet"
+      },
+      "Sante": {
+        "properties": {
+          "statut": {
+            "type": "string",
+            "title": "Statut",
+            "description": "ok, ou degrade si la base ne répond pas"
+          },
+          "base": {
+            "type": "string",
+            "title": "Base",
+            "description": "joignable, injoignable ou non_configuree"
+          },
+          "dernier_jour_dataset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dernier Jour Dataset",
+            "description": "Dernier jour présent dans dataset_quotidien"
+          },
+          "dernier_chargement_reussi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dernier Chargement Reussi",
+            "description": "Fin du dernier chargement en succès"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statut",
+          "base"
+        ],
+        "title": "Sante",
+        "examples": [
+          {
+            "base": "joignable",
+            "dernier_chargement_reussi": "2026-11-17T06:12:40+01:00",
+            "dernier_jour_dataset": "2026-11-16",
+            "statut": "ok"
+          }
+        ]
+      },
+      "Secteur": {
+        "properties": {
+          "code_secteur": {
+            "type": "integer",
+            "title": "Code Secteur",
+            "description": "Code GICS à deux chiffres"
+          },
+          "libelle_gics": {
+            "type": "string",
+            "title": "Libelle Gics"
+          },
+          "libelle_fr": {
+            "type": "string",
+            "title": "Libelle Fr"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_secteur",
+          "libelle_gics",
+          "libelle_fr"
+        ],
+        "title": "Secteur",
+        "examples": [
+          {
+            "code_secteur": 10,
+            "libelle_fr": "Énergie",
+            "libelle_gics": "Energy"
+          }
+        ]
+      },
+      "Sentiment": {
+        "properties": {
+          "code_pays": {
+            "type": "string",
+            "title": "Code Pays"
+          },
+          "jour": {
+            "type": "string",
+            "format": "date",
+            "title": "Jour"
+          },
+          "nb_evenements": {
+            "type": "integer",
+            "title": "Nb Evenements"
+          },
+          "nb_mentions": {
+            "type": "integer",
+            "title": "Nb Mentions"
+          },
+          "ton_moyen": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ton Moyen",
+            "description": "Ton moyen GDELT, de -100 à 100"
+          },
+          "goldstein_moyen": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goldstein Moyen",
+            "description": "Score Goldstein moyen, de -10 à 10"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code_pays",
+          "jour",
+          "nb_evenements",
+          "nb_mentions",
+          "ton_moyen",
+          "goldstein_moyen"
+        ],
+        "title": "Sentiment",
+        "examples": [
+          {
+            "code_pays": "FR",
+            "goldstein_moyen": 0.412,
+            "jour": "2026-11-15",
+            "nb_evenements": 18342,
+            "nb_mentions": 121904,
+            "ton_moyen": -2.4183
+          }
+        ]
+      },
+      "Signal": {
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "jour": {
+            "type": "string",
+            "format": "date",
+            "title": "Jour"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision",
+            "description": "ACHAT, VENTE ou NEUTRE"
+          },
+          "probabilite_hausse": {
+            "type": "number",
+            "title": "Probabilite Hausse"
+          },
+          "resume_explication": {
+            "type": "string",
+            "title": "Resume Explication",
+            "description": "Phrase lisible destinée au média"
+          },
+          "explication": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Explication",
+            "description": "Contribution de chaque variable (valeurs SHAP)"
+          },
+          "modele": {
+            "type": "string",
+            "title": "Modele"
+          },
+          "version_modele": {
+            "type": "string",
+            "title": "Version Modele"
+          },
+          "code_marche_modele": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Marche Modele",
+            "description": "Marché du modèle, null pour le modèle global"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticker",
+          "jour",
+          "decision",
+          "probabilite_hausse",
+          "resume_explication",
+          "explication",
+          "modele",
+          "version_modele",
+          "code_marche_modele"
+        ],
+        "title": "Signal",
+        "examples": [
+          {
+            "code_marche_modele": "ENERGIE",
+            "decision": "ACHAT",
+            "explication": {
+              "petrole_brent": 0.21,
+              "ton_moyen": 0.08,
+              "vix": -0.03
+            },
+            "jour": "2026-11-16",
+            "modele": "xgb_energie",
+            "probabilite_hausse": 0.6412,
+            "resume_explication": "Hausse du Brent sur 5 jours et ton de l'actualité française en amélioration.",
+            "ticker": "TTE.PA",
+            "version_modele": "1.0"
+          }
+        ]
+      },
+      "Trade": {
+        "properties": {
+          "ticker": {
+            "type": "string",
+            "title": "Ticker"
+          },
+          "jour_signal": {
+            "type": "string",
+            "format": "date",
+            "title": "Jour Signal"
+          },
+          "sens": {
+            "type": "string",
+            "title": "Sens",
+            "description": "LONG ou SHORT"
+          },
+          "date_entree": {
+            "type": "string",
+            "format": "date",
+            "title": "Date Entree"
+          },
+          "prix_entree": {
+            "type": "number",
+            "title": "Prix Entree"
+          },
+          "quantite": {
+            "type": "number",
+            "title": "Quantite"
+          },
+          "date_sortie": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Sortie"
+          },
+          "prix_sortie": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Sortie"
+          },
+          "frais": {
+            "type": "number",
+            "title": "Frais"
+          },
+          "rendement": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rendement",
+            "description": "null tant que le trade est ouvert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticker",
+          "jour_signal",
+          "sens",
+          "date_entree",
+          "prix_entree",
+          "quantite",
+          "date_sortie",
+          "prix_sortie",
+          "frais",
+          "rendement"
+        ],
+        "title": "Trade",
+        "examples": [
+          {
+            "date_entree": "2026-11-17",
+            "frais": 1.5,
+            "jour_signal": "2026-11-16",
+            "prix_entree": 58.7,
+            "quantite": 100.0,
+            "sens": "LONG",
+            "ticker": "TTE.PA"
+          }
+        ]
+      }
+    },
+    "securitySchemes": {
+      "CleAPI": {
+        "type": "apiKey",
+        "description": "Clé d'API personnelle, à demander à l'administrateur (créée avec `python -m api.cles nouvelle --role lecteur`).",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Public",
+      "description": "Sans authentification."
+    },
+    {
+      "name": "Authentification",
+      "description": "Vérifier sa clé et son profil."
+    },
+    {
+      "name": "Référentiels",
+      "description": "Marchés, places, secteurs, indices, pays. Profil `lecteur`."
+    },
+    {
+      "name": "Actifs et cours",
+      "description": "Univers d'actifs et cours consolidés. Profil `lecteur`."
+    },
+    {
+      "name": "Macroéconomie et sentiment",
+      "description": "Indicateurs FRED/BCE et sentiment GDELT. Profil `lecteur`."
+    },
+    {
+      "name": "Dataset et signaux",
+      "description": "Table finale du modèle, signaux, trades simulés. Profil `lecteur`."
+    },
+    {
+      "name": "Administration",
+      "description": "Journal des chargements et contrôles qualité. Profil `admin`."
+    }
+  ]
+}

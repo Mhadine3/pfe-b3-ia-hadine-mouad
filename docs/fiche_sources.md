@@ -13,13 +13,13 @@ Le média veut chaque jour un signal d'achat/vente explicable sur des actions, E
 | Nature | Source exacte | Mode d'accès | Volume | Licence / accord | Données perso |
 |---|---|---|---|---|---|
 | Service web REST | EODHD API, `/api/eod/{ticker}` : US, Euronext Paris, Xetra, dont valeurs et ETF énergie | HTTPS GET, JSON, clé gratuite | Fin de journée, milliers de tickers US et européens | Conditions EODHD, offre gratuite limitée, usage perso | Aucune |
-| Fichier de données | FRED + BCE : CSV VIX, taux Fed/BCE, inflation, pétrole WTI/Brent, gaz US/Europe | Téléchargement HTTPS, CSV | ~9 000 lignes/série quotidienne depuis 1990 | Domaine public ; VIX © CBOE : usage interne | Aucune |
+| Fichier de données | FRED + BCE : 6 séries en CSV. FRED : VIX (`VIXCLS`), pétrole WTI (`DCOILWTICO`) et Brent (`DCOILBRENTEU`), gaz Henry Hub (`DHHNGSP`), taux de la Fed (`DFF`). BCE : inflation de la zone euro (HICP) | Téléchargement HTTPS, CSV | Historique complet de chaque série : quelques milliers à quelques dizaines de milliers de lignes ; nombre exact dans le bilan de collecte | Domaine public ; VIX © CBOE : usage interne | Aucune |
 | Scraping | Wikipedia : compositions S&P 500, CAC 40, Euro Stoxx 50 | requests + BeautifulSoup, robots.txt vérifié | ~600 lignes (univers d'actifs) | CC BY-SA 4.0, attribution | Aucune |
 | Base de données | DoltHub `post-no-preference/stocks`, table `ohlcv` (SQL, compatible MySQL) | Requêtes SQL (API DoltHub ou `dolt clone`) | ~16 000 symboles US, prix quotidiens | Données publiques, clonables sans compte | Aucune |
-| Système big data | GDELT 2.0 sur BigQuery, `gdelt-bq.gdeltv2.events_partitioned` | SQL BigQuery, filtres `_PARTITIONTIME` et pays (US, FR, UE), colonnes projetées | Centaines de millions de lignes, centaines de Go | Libre d'usage, citation de GDELT | Noms d'acteurs : colonnes non lues |
+| Système big data | GDELT 2.0 sur BigQuery, `gdelt-bq.gdeltv2.events_partitioned` | SQL BigQuery, filtres `_PARTITIONTIME` et pays (US, FR, UE), colonnes projetées | Événements mondiaux depuis 2015, bien plus de 10 M lignes ; nombre exact de lignes et d'octets affiché par `volume_table()` à chaque collecte | Libre d'usage, citation de GDELT | Noms d'acteurs : colonnes non lues |
 
 ## Big data : les trois conditions
 
 - **Langage de requête propre** : SQL BigQuery (GoogleSQL).
-- **Volume** : centaines de millions de lignes, bien au-delà de 10 M lignes / 1 Go (affiché par le script).
-- **Optimisation documentée** : filtre de partition, projection de colonnes, filtre pays, dry run.
+- **Volume** : bien au-delà du seuil de 10 M lignes ou 1 Go ; le chiffre exact (métadonnées de la table, gratuit) est écrit dans le journal de collecte et dans `docs/mesures_requetes.md`.
+- **Optimisation documentée** : filtre constant sur la partition, projection de colonnes, filtre pays, dry run (`docs/requetes_sql.md`).

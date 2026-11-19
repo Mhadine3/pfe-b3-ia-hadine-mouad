@@ -1,0 +1,120 @@
+# Deux jobs :
+# - tests : à chaque push sur main ou bloc1 (et à la demande). Une machine vierge
+#   GitHub installe le projet, crée la base PostgreSQL 16 depuis le MPD, rejoue
+#   l'import deux fois sur les données de test (tests/fixtures) et lance pytest.
+#   C'est la preuve, à chaque push, que l'installation est reproductible.
+# - collecte : à la demande seulement (onglet Actions > Run workflow), car elle
+#   utilise des quotas et des clés. Secrets GitHub (Settings > Secrets and
+#   variables > Actions) : EODHD_API_KEY, GCP_PROJECT, GCP_SA_KEY (README §14).
+name: Tests et collecte
+
+on:
+  push:
+    branches: [main, bloc1]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          # Base jetable, détruite à la fin du job : ce mot de passe n'est pas un secret.
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pfe_signaux
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pfe_signaux
+      RAW_DIR: tests/fixtures/raw
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pfe_signaux_test
+      TEST_DATABASE_URL_API: postgresql://api_lecture:lecture_ci@localhost:5432/pfe_signaux_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Créer la base depuis le MPD (appliqué deux fois, sans erreur)
+        run: |
+          psql -d pfe_signaux -v ON_ERROR_STOP=1 -q -f db/schema.sql
+          psql -d pfe_signaux -v ON_ERROR_STOP=1 -q -f db/schema.sql
+          psql -d pfe_signaux -c "ALTER ROLE api_lecture PASSWORD 'lecture_ci'"
+
+      - name: Rejouer l'import sur les données de test, deux fois
+        run: |
+          python aggregate.py
+          python aggregate.py
+          test "$(psql -d pfe_signaux -tAc 'SELECT count(*) FROM dataset_quotidien')" = "31"
+          test "$(psql -d pfe_signaux -tAc 'SELECT count(*) FROM (SELECT 1 FROM cours_quotidien GROUP BY id_actif, jour, code_source HAVING count(*) > 1) d')" = "0"
+
+      - name: Lancer les tests (règles, extraction, import, API)
+        run: |
+          createdb pfe_signaux_test
+          python -m pytest -v
+
+  collecte:
+    if: github.event_name == 'workflow_dispatch'
+    needs: tests
+    runs-on: ubuntu-latest
+    env:
+      EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
+      GCP_PROJECT: ${{ secrets.GCP_PROJECT }}
+      HAS_GCP: ${{ secrets.GCP_SA_KEY != '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Authentification Google Cloud (BigQuery)
+        if: env.HAS_GCP == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Lancer la collecte
+        run: |
+          set -o pipefail
+          if [ "$HAS_GCP" = "true" ]; then
+            SOURCES=""
+          else
+            echo "Secret GCP_SA_KEY absent : la source big data est ignorée."
+            SOURCES="rest fichier scraping db"
+          fi
+          python extract.py $SOURCES | tee resultat_collecte.txt
+
+      - name: Afficher le résultat dans le résumé
+        if: always()
+        run: |
+          echo '## Résultat de la collecte' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat resultat_collecte.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Garder le résultat en pièce jointe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultat-collecte
+          path: |
+            resultat_collecte.txt
+            logs/
+            data/raw/

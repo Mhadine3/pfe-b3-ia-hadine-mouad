@@ -3,6 +3,9 @@
 S&P 500, CAC 40 et Euro Stoxx 50 -> l'univers d'actifs du projet.
 robots.txt est vérifié avant chaque page, une seule requête par page.
 Licence du contenu : CC BY-SA 4.0 (attribution à Wikipedia).
+
+Fichier brut produit : wikipedia/<horodatage>_composition.csv
+Colonnes : indice, ticker, entreprise, secteur
 """
 import io
 import urllib.robotparser
@@ -10,7 +13,7 @@ import urllib.robotparser
 import pandas as pd
 from bs4 import BeautifulSoup
 
-from .common import N, TIMEOUT, UA, session
+from .common import UA, Lot, SourceError, get_http, log, session
 
 BASE = "https://en.wikipedia.org"
 PAGES = {
@@ -18,8 +21,6 @@ PAGES = {
     "CAC 40": "/wiki/CAC_40",
     "Euro Stoxx 50": "/wiki/EURO_STOXX_50",
 }
-
-_robots = urllib.robotparser.RobotFileParser()
 
 
 def _find(cols: list[str], *keys: str) -> str | None:
@@ -31,16 +32,17 @@ def _find(cols: list[str], *keys: str) -> str | None:
     return None
 
 
-def scrape_index(indice: str, path: str) -> pd.DataFrame:
-    url = BASE + path
-    if not _robots.can_fetch(UA, url):
-        raise PermissionError(f"robots.txt interdit {url}")
+def charger_robots(http) -> urllib.robotparser.RobotFileParser:
+    # On télécharge robots.txt avec notre User-Agent : urllib utilise celui de Python,
+    # que Wikipedia refuse (403), ce qui ferait croire que tout est interdit.
+    robots = urllib.robotparser.RobotFileParser()
+    robots.parse(get_http(http, f"{BASE}/robots.txt", "robots.txt de Wikipedia").text.splitlines())
+    return robots
 
-    r = _http.get(url, timeout=TIMEOUT)
-    r.raise_for_status()
-    soup = BeautifulSoup(r.text, "html.parser")
 
-    # On garde le premier tableau "wikitable" qui contient un ticker et un nom.
+def extraire_composition(html: str, indice: str) -> pd.DataFrame:
+    """Lit le premier tableau 'wikitable' qui contient un ticker et un nom."""
+    soup = BeautifulSoup(html, "html.parser")
     for table in soup.select("table.wikitable"):
         df = pd.read_html(io.StringIO(str(table)))[0]
         cols = [str(c) for c in df.columns]
@@ -57,32 +59,33 @@ def scrape_index(indice: str, path: str) -> pd.DataFrame:
                     "secteur": df[secteur].astype(str) if secteur else None,
                 }
             )
-            print(f"   {indice} : {len(out)} valeurs")
+            if out.empty:
+                break
             return out
-    raise RuntimeError(f"aucun tableau de composition trouvé sur {url}")
+    # Structure de la page modifiée : on le dit au lieu de renvoyer un tableau vide.
+    raise SourceError(f"Wikipedia {indice} : zéro élément trouvé (structure de la page modifiée ?)")
 
 
-_http = session()
+def scrape_index(http, robots, indice: str, path: str) -> pd.DataFrame:
+    url = BASE + path
+    if not robots.can_fetch(UA, url):
+        raise SourceError(f"Wikipedia {indice} : robots.txt interdit {url}")
+    html = get_http(http, url, f"page Wikipedia {indice}").text
+    df = extraire_composition(html, indice)
+    log.info("Wikipedia %s : %d valeurs", indice, len(df))
+    return df
 
 
-def _load_robots() -> None:
-    # On télécharge robots.txt avec notre User-Agent : urllib utilise celui de Python,
-    # que Wikipedia refuse (403), ce qui ferait croire que tout est interdit.
-    r = _http.get(f"{BASE}/robots.txt", timeout=TIMEOUT)
-    r.raise_for_status()
-    _robots.parse(r.text.splitlines())
-
-
-def fetch() -> pd.DataFrame:
-    _load_robots()
+def collecter(depuis: str | None = None, apercu: bool = False) -> list[Lot]:
+    http = session()
+    robots = charger_robots(http)
     univers = pd.concat(
-        [scrape_index(indice, path) for indice, path in PAGES.items()],
+        [scrape_index(http, robots, indice, path) for indice, path in PAGES.items()],
         ignore_index=True,
     )
-    print(f"   univers total : {len(univers)} lignes")
-    # 10 lignes réparties sur les 3 indices pour l'affichage
-    return univers.groupby("indice", sort=False).head(4).head(N).reset_index(drop=True)
+    return [("wikipedia", "composition", univers)]
 
 
 if __name__ == "__main__":
-    print(fetch().to_string(index=False))
+    for _, _, df in collecter():
+        print(df.groupby("indice", sort=False).head(4).to_string(index=False))

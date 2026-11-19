@@ -2,14 +2,20 @@
 
 - FRED : VIX, pétrole WTI et Brent, gaz Henry Hub, taux de la Fed
 - BCE  : inflation de la zone euro (HICP, variation annuelle)
-Les fichiers sont téléchargés une fois puis gardés dans data/raw/.
+
+Les CSV sont gardés tels que téléchargés (toutes les valeurs lues en texte,
+"." de FRED compris) : le nettoyage est le travail de l'agrégation.
+Si FICHIERS_DIR est renseigné dans .env, les CSV sont lus dans ce dossier
+au lieu d'être téléchargés (utile hors connexion) : <SERIE>.csv et hicp.csv.
+
+Fichiers bruts produits : fred/<horodatage>_<SERIE>.csv et bce/<horodatage>_hicp.csv
 """
+import io
 from pathlib import Path
 
 import pandas as pd
-from .common import N, TIMEOUT, session
 
-RAW = Path(__file__).resolve().parent.parent / "data" / "raw"
+from .common import Lot, SourceError, env, get_http, session
 
 FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}"
 FRED_SERIES = {
@@ -26,46 +32,64 @@ BCE_URL = (
 )
 
 
-def _download(url: str, name: str) -> Path:
-    RAW.mkdir(parents=True, exist_ok=True)
-    path = RAW / name
-    if not path.exists():
-        r = session().get(url, timeout=TIMEOUT)
-        r.raise_for_status()
-        path.write_bytes(r.content)
-    return path
+def obtenir_contenu(url: str, nom_fichier: str) -> bytes:
+    """Contenu brut du fichier : téléchargé, ou lu dans FICHIERS_DIR."""
+    dossier = env("FICHIERS_DIR")
+    if dossier:
+        chemin = Path(dossier) / nom_fichier
+        if not chemin.exists():
+            raise SourceError(f"fichier introuvable : {chemin}")
+        return chemin.read_bytes()
+    return get_http(session(), url, f"téléchargement de {nom_fichier}").content
 
 
-def fetch_fred() -> pd.DataFrame:
-    frames = []
-    for series, col in FRED_SERIES.items():
-        path = _download(FRED_URL.format(series=series), f"fred_{series}.csv")
-        df = pd.read_csv(path)
-        date_col = df.columns[0]  # "observation_date" ou "DATE" selon la version
-        df = df.rename(columns={date_col: "date", series: col})
-        df["date"] = pd.to_datetime(df["date"])
-        df[col] = pd.to_numeric(df[col], errors="coerce")  # "." = valeur manquante
-        frames.append(df.set_index("date"))
-    merged = pd.concat(frames, axis=1).sort_index()
-    print(f"   FRED : {len(merged):,} dates, {len(FRED_SERIES)} séries")
-    return merged.dropna(how="all").tail(N).reset_index()
+def lire_csv(contenu: bytes, nom_fichier: str, colonnes_attendues: list[str]) -> pd.DataFrame:
+    """Lit un CSV en texte et vérifie son format. Le message nomme le fichier."""
+    try:
+        texte = contenu.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise SourceError(f"{nom_fichier} : encodage inattendu (UTF-8 attendu)") from None
+    try:
+        df = pd.read_csv(io.StringIO(texte), dtype=str, keep_default_na=False)
+    except (pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
+        raise SourceError(f"{nom_fichier} : format CSV illisible ({exc})") from None
+
+    manquantes = [c for c in colonnes_attendues if c not in df.columns]
+    if manquantes:
+        raise SourceError(
+            f"{nom_fichier} : format inattendu, colonnes absentes {manquantes} "
+            f"(colonnes lues : {list(df.columns)[:6]})"
+        )
+    if df.empty:
+        raise SourceError(f"{nom_fichier} : fichier vide")
+    return df
 
 
-def fetch_bce() -> pd.DataFrame:
-    path = _download(BCE_URL, "bce_hicp_zone_euro.csv")
-    df = pd.read_csv(path)
-    df = df[["TIME_PERIOD", "OBS_VALUE"]].rename(
-        columns={"TIME_PERIOD": "mois", "OBS_VALUE": "inflation_zone_euro_pct"}
-    )
-    print(f"   BCE  : {len(df):,} mois d'inflation zone euro")
-    return df.tail(N).reset_index(drop=True)
+def collecter_fred() -> list[Lot]:
+    lots = []
+    for series in FRED_SERIES:
+        nom_fichier = f"{series}.csv"
+        contenu = obtenir_contenu(FRED_URL.format(series=series), nom_fichier)
+        df = lire_csv(contenu, nom_fichier, [series])
+        # 1re colonne = date ("observation_date" ou "DATE" selon la version de FRED)
+        if df.columns[0] == series:
+            raise SourceError(f"{nom_fichier} : format inattendu, pas de colonne date")
+        lots.append(("fred", series, df))
+    return lots
 
 
-def fetch() -> pd.DataFrame:
-    fred = fetch_fred()
-    print(fred.to_string(index=False))
-    return fetch_bce()
+def collecter_bce() -> list[Lot]:
+    contenu = obtenir_contenu(BCE_URL, "hicp.csv")
+    df = lire_csv(contenu, "hicp.csv", ["TIME_PERIOD", "OBS_VALUE"])
+    return [("bce", "hicp", df)]
+
+
+def collecter(depuis: str | None = None, apercu: bool = False) -> list[Lot]:
+    # Les fichiers sont petits (quelques milliers de lignes) : on garde
+    # l'historique complet, le filtre de date se fait à l'agrégation.
+    return collecter_fred() + collecter_bce()
 
 
 if __name__ == "__main__":
-    print(fetch().to_string(index=False))
+    for dossier, nom, df in collecter():
+        print(f"{dossier}/{nom} : {len(df)} lignes", df.tail(5).to_string(index=False), sep="\n")
