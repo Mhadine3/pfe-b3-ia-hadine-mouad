@@ -1,105 +1,110 @@
-﻿"""4. BASE DE DONNÉES : DoltHub post-no-preference/stocks (SQL, compatible MySQL).
+"""4. BASE DE DONNÉES : DoltHub post-no-preference/stocks (SQL, compatible MySQL).
 
 Base publique externe de cours d'actions US, interrogée en SQL via l'API de DoltHub.
 Alternative locale : `dolt clone post-no-preference/stocks` puis `dolt sql -q "..."`.
+
+La requête est dans sql/dolthub_ohlcv.sql. Elle est lancée par paquets
+(un symbole et une année par appel) : une requête trop large dépasse le délai
+du serveur DoltHub ou la limite de lignes renvoyées par l'API.
+
+Fichier brut produit : dolthub/<horodatage>_ohlcv.csv
+Colonnes : date, act_symbol, open, high, low, close, volume
 """
+import re
 import time
 from datetime import date, timedelta
 
 import pandas as pd
 
-from .common import N, TIMEOUT, env, session
+from .common import Lot, SourceError, env, env_liste, get_http, lire_sql, log, session
 
 API = "https://www.dolthub.com/api/v1alpha1/post-no-preference/stocks/master"
 ESSAIS = 4  # le serveur DoltHub coupe parfois une requête trop lente : on réessaie
-LIMITE_API = 1000  # l'API tronque silencieusement au-delà (statut "RowLimit")
-TAILLE_LOT = 20  # symboles par requête pour les splits et dividendes
+SYMBOLES_DEFAUT = "AAPL,MSFT,JPM,XOM,CVX,COP,SLB"
+COLONNES = ["date", "act_symbol", "open", "high", "low", "close", "volume"]
+SYMBOLE_VALIDE = re.compile(r"^[A-Z0-9.\-]{1,12}$")
 
 
-def query(sql: str) -> pd.DataFrame:
-    http = session()
+def preparer_sql(modele: str, symbole: str, debut: date, fin: date) -> str:
+    """Remplit la requête après validation des paramètres (pas d'injection SQL).
+
+    L'API DoltHub reçoit une chaîne SQL, sans paramètres liés : on n'accepte
+    donc qu'un symbole au format strict et de vraies dates.
+    """
+    if not SYMBOLE_VALIDE.match(symbole):
+        raise SourceError(f"DoltHub : symbole refusé {symbole!r}")
+    sql = modele.format(symbole=symbole, debut=debut.isoformat(), fin=fin.isoformat())
+    # On retire les commentaires pour envoyer une requête courte dans l'URL.
+    lignes = [ligne for ligne in sql.splitlines() if not ligne.strip().startswith("--")]
+    return " ".join(" ".join(lignes).split())
+
+
+def executer(sql: str, http=None) -> pd.DataFrame:
+    """Envoie une requête SQL à DoltHub et renvoie les lignes."""
+    http = http or session()
+    entetes = {}
+    jeton = env("DOLTHUB_TOKEN")  # facultatif : la base est publique
+    if jeton:
+        entetes["authorization"] = f"token {jeton}"
+
     for essai in range(1, ESSAIS + 1):
-        r = http.get(API, params={"q": sql}, timeout=TIMEOUT)
-        r.raise_for_status()
-        data = r.json()
+        r = get_http(http, API, "DoltHub", params={"q": sql}, headers=entetes)
+        try:
+            data = r.json()
+        except ValueError:
+            raise SourceError("DoltHub : réponse qui n'est pas du JSON") from None
         statut = data.get("query_execution_status")
-        if statut in (None, "Success", "RowLimit"):
+        if statut in (None, "Success"):
             return pd.DataFrame(data.get("rows", []))
-        message = data.get("query_execution_message", str(data))
+        if statut == "RowLimit":
+            raise SourceError("DoltHub : résultat tronqué par l'API, réduire la taille des paquets")
+        message = data.get("query_execution_message", str(data))[:300]
         # "context deadline exceeded" = délai dépassé côté serveur, souvent passager
         if "deadline" in message and essai < ESSAIS:
-            print(f"   délai dépassé côté DoltHub, nouvel essai ({essai + 1}/{ESSAIS})...")
+            log.warning("DoltHub : délai dépassé côté serveur, nouvel essai (%d/%d)", essai + 1, ESSAIS)
             time.sleep(5 * essai)
             continue
-        raise RuntimeError(message)
-    raise RuntimeError("DoltHub n'a pas répondu après plusieurs essais")
+        raise SourceError(f"DoltHub : requête refusée ({message})")
+    raise SourceError("DoltHub n'a pas répondu après plusieurs essais")
 
 
-def _liste(symboles: list[str]) -> str:
-    return ", ".join(f"'{s}'" for s in symboles)
+def paquets(debut: date, fin: date) -> list[tuple[date, date]]:
+    """Découpe [debut, fin[ en tranches d'un an au plus."""
+    tranches = []
+    while debut < fin:
+        suivant = min(date(debut.year + 1, 1, 1), fin)
+        tranches.append((debut, suivant))
+        debut = suivant
+    return tranches
 
 
-def fetch_jour(jour: str, symboles: list[str]) -> pd.DataFrame:
-    """Cours d'une journée. Une requête par date : la clé primaire (date, act_symbol)
-    répond en quelques secondes, là où une plage longue sur un symbole dépasse le délai."""
-    df = query(f"""
-        SELECT `date`, act_symbol, `open`, high, low, `close`, volume
-        FROM ohlcv
-        WHERE `date` = '{jour}' AND act_symbol IN ({_liste(symboles)})
-    """)
-    if len(df) >= LIMITE_API:
-        raise RuntimeError(f"réponse tronquée à {LIMITE_API} lignes pour le {jour}")
-    return df
+def collecter(depuis: str, apercu: bool = False) -> list[Lot]:
+    modele = lire_sql("dolthub_ohlcv.sql")
+    symboles = env_liste("DOLTHUB_SYMBOLES", SYMBOLES_DEFAUT)
+    fin = date.today() + timedelta(days=1)
+    debut = date.fromisoformat(depuis)
+    if apercu:
+        symboles, debut = symboles[:1], date.today() - timedelta(days=30)
 
-
-def fetch_evenements(symboles: list[str], depuis: str) -> pd.DataFrame:
-    """Splits et dividendes : symbole, date, type (split/dividende), valeur."""
+    http = session()
     frames = []
-    for i in range(0, len(symboles), TAILLE_LOT):
-        lot = _liste(symboles[i : i + TAILLE_LOT])
-        splits = query(f"""
-            SELECT act_symbol, ex_date, to_factor, for_factor
-            FROM `split`
-            WHERE act_symbol IN ({lot}) AND ex_date >= '{depuis}'
-        """)
-        dividendes = query(f"""
-            SELECT act_symbol, ex_date, amount
-            FROM dividend
-            WHERE act_symbol IN ({lot}) AND ex_date >= '{depuis}'
-        """)
-        if len(splits) >= LIMITE_API or len(dividendes) >= LIMITE_API:
-            raise RuntimeError(f"réponse tronquée à {LIMITE_API} lignes (lot {i})")
-        if not splits.empty:
-            ratio = pd.to_numeric(splits["to_factor"]) / pd.to_numeric(splits["for_factor"])
-            frames.append(splits[["act_symbol", "ex_date"]].assign(type="split", valeur=ratio))
-        if not dividendes.empty:
-            frames.append(
-                dividendes[["act_symbol", "ex_date"]].assign(
-                    type="dividende", valeur=pd.to_numeric(dividendes["amount"])
-                )
-            )
-    if not frames:
-        return pd.DataFrame(columns=["act_symbol", "ex_date", "type", "valeur"])
-    return pd.concat(frames, ignore_index=True)
+    for symbole in symboles:
+        nb = 0
+        for d, f in paquets(debut, fin):
+            df = executer(preparer_sql(modele, symbole, d, f), http)
+            nb += len(df)
+            frames.append(df)
+        log.info("DoltHub %s : %d lignes", symbole, nb)
 
-
-def fetch(symbol: str | None = None) -> pd.DataFrame:
-    symbol = symbol or env("DOLTHUB_SYMBOL", "XOM")  # ExxonMobil, valeur énergie
-    depuis = (date.today() - timedelta(days=30)).isoformat()
-    # Date écrite en dur (pas de fonction SQL) : le moteur peut utiliser la clé
-    # primaire (date, act_symbol) et ne lit qu'une petite plage de la table.
-    sql = f"""
-        SELECT `date`, act_symbol, `open`, high, low, `close`, volume
-        FROM ohlcv
-        WHERE `date` >= '{depuis}'
-          AND act_symbol = '{symbol}'
-        ORDER BY `date` DESC
-        LIMIT {N}
-    """
-    df = query(sql)
-    print(f"   requête SQL sur la table ohlcv, symbole {symbol}, depuis le {depuis}")
-    return df
+    resultat = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    if resultat.empty:
+        raise SourceError("DoltHub : aucune ligne renvoyée sur la période")
+    manquantes = set(COLONNES) - set(resultat.columns)
+    if manquantes:
+        raise SourceError(f"DoltHub : colonnes absentes {sorted(manquantes)}")
+    return [("dolthub", "ohlcv", resultat[COLONNES])]
 
 
 if __name__ == "__main__":
-    print(fetch().to_string(index=False))
+    for _, _, df in collecter("2024-01-01", apercu=True):
+        print(df.tail(10).to_string(index=False))

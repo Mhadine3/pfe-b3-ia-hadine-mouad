@@ -1,0 +1,21 @@
+indice,ticker,entreprise,secteur
+S&P 500,AAPL,Apple Inc.,Information Technology
+S&P 500,MSFT,Microsoft,information technology
+S&P 500,JPM,JPMorgan Chase,FINANCIALS
+S&P 500,BRK.B,Berkshire Hathaway,Financials
+S&P 500,XOM,ExxonMobil,Energy
+S&P 500,CVX,Chevron Corporation,Energy
+S&P 500,AAPL,Apple Inc.,Information Technology
+S&P 500,nan,Société sans ticker,Industrials
+S&P 500,KO,Coca-Cola,Consumer Staples
+CAC 40,TTE.PA,TotalEnergies,Energy
+CAC 40,MC.PA,  LVMH   Moët Hennessy ,Consumer Discretionary
+CAC 40,AI.PA,Air Liquide,Materials
+CAC 40,MT.AS,ArcelorMittal,Basic Materials
+CAC 40,BNP.PA
+Euro Stoxx 50,SAP.DE,SAP,Technology
+Euro Stoxx 50,TTE.PA,TotalEnergies,Oil & Gas
+Euro Stoxx 50,ENEL.MI,Enel,Utilities
+Euro Stoxx 50,ASML.AS,ASML Holding,Semi-conducteurs
+Euro Stoxx 50,NOKIA.HE,Nokia,Telecommunications
+Dow Jones,KO,Coca-Cola,Consumer Staples

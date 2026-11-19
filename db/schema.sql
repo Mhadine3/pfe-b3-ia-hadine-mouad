@@ -1,309 +1,543 @@
--- Base du projet : signaux de trading explicables par IA (PostgreSQL)
--- Modèle détaillé : docs/modele_donnees.md
--- Script rejouable : aggregate.py l'applique à chaque lancement.
+-- =============================================================================
+-- MPD (modèle physique de données) : PostgreSQL 15+
+-- PFE B3 Data & IA, ECE Lyon (HADINE Mouad)
+-- Système de signaux de trading explicables par IA
+--
+-- Traduction SQL du MLD décrit dans docs/modele_donnees.md.
+-- Les numéros RGn renvoient aux règles de gestion de ce document.
+--
+-- Rejouable : chaque objet est créé « s'il n'existe pas » (IF NOT EXISTS,
+-- CREATE OR REPLACE) et les données de référence sont insérées avec
+-- ON CONFLICT DO NOTHING. Appliquer le script deux fois ne produit ni erreur
+-- ni doublon. Le script ne contient aucune commande propre à psql : il peut
+-- être exécuté par psql ou depuis Python.
+--
+--   psql -h localhost -U postgres -d pfe_signaux -v ON_ERROR_STOP=1 -f db/schema.sql
+-- =============================================================================
 
--- ---------------------------------------------------------------------------
--- Référentiels
--- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS source (
-    source_id      SMALLINT PRIMARY KEY,
-    code           TEXT NOT NULL UNIQUE,
-    nature         TEXT NOT NULL,
-    nom            TEXT NOT NULL,
-    priorite_cours SMALLINT  -- 1 = préférée quand deux sources donnent le même cours
-);
+BEGIN;
+SET LOCAL client_min_messages = warning;  -- masque les « already exists, skipping » au 2e passage
 
+-- -----------------------------------------------------------------------------
+-- 1. Référentiels
+-- -----------------------------------------------------------------------------
+
+-- RG1 : marché de modélisation (un modèle XGBoost par marché)
 CREATE TABLE IF NOT EXISTS marche (
-    marche_id SMALLINT PRIMARY KEY,
-    code      TEXT NOT NULL UNIQUE,
-    libelle   TEXT NOT NULL
+    code_marche  VARCHAR(10)  PRIMARY KEY CHECK (code_marche ~ '^[A-Z_]+$'),
+    libelle      VARCHAR(80)  NOT NULL UNIQUE,
+    description  TEXT
 );
 
+-- RG3 : pays, identifié par son code ISO 3166-1 ; le code FIPS sert à relier GDELT
 CREATE TABLE IF NOT EXISTS pays (
-    code_fips CHAR(2) PRIMARY KEY,  -- codes utilisés par GDELT (GM = Allemagne)
-    code_iso  CHAR(2) NOT NULL UNIQUE,
-    nom       TEXT NOT NULL,
-    zone_euro BOOLEAN NOT NULL
+    code_pays  CHAR(2)      PRIMARY KEY CHECK (code_pays ~ '^[A-Z]{2}$'),
+    code_fips  CHAR(2)      NOT NULL UNIQUE CHECK (code_fips ~ '^[A-Z]{2}$'),
+    nom        VARCHAR(60)  NOT NULL UNIQUE,
+    zone_euro  BOOLEAN      NOT NULL
 );
 
+-- RG2, RG3 : place de cotation, identifiée par le suffixe de ticker EODHD
+CREATE TABLE IF NOT EXISTS place_cotation (
+    code_place      VARCHAR(10)  PRIMARY KEY CHECK (code_place ~ '^[A-Z]+$'),
+    nom             VARCHAR(80)  NOT NULL UNIQUE,
+    devise          CHAR(3)      NOT NULL CHECK (devise ~ '^[A-Z]{3}$'),
+    fuseau_horaire  VARCHAR(40)  NOT NULL,
+    code_pays       CHAR(2)      NOT NULL REFERENCES pays (code_pays)
+);
+CREATE INDEX IF NOT EXISTS ix_place_cotation_pays ON place_cotation (code_pays);
+
+-- RG5 : secteur, nomenclature GICS (code GICS à deux chiffres comme identifiant)
 CREATE TABLE IF NOT EXISTS secteur (
-    secteur_id SMALLINT PRIMARY KEY,
-    libelle    TEXT NOT NULL UNIQUE  -- nomenclature GICS, 11 secteurs
+    code_secteur  SMALLINT     PRIMARY KEY CHECK (code_secteur BETWEEN 10 AND 99),
+    libelle_gics  VARCHAR(60)  NOT NULL UNIQUE,
+    libelle_fr    VARCHAR(60)  NOT NULL UNIQUE
 );
 
+-- RG7 : indice boursier dont la composition est scrapée sur Wikipedia
 CREATE TABLE IF NOT EXISTS indice (
-    indice_id SMALLINT PRIMARY KEY,
-    code      TEXT NOT NULL UNIQUE,
-    nom       TEXT NOT NULL
+    code_indice    VARCHAR(10)  PRIMARY KEY CHECK (code_indice ~ '^[A-Z0-9]+$'),
+    nom            VARCHAR(60)  NOT NULL UNIQUE,
+    url_wikipedia  TEXT         NOT NULL
 );
 
--- ---------------------------------------------------------------------------
--- Actifs et composition des indices
--- ---------------------------------------------------------------------------
+-- RG9 : source de données (les 5 natures exigées par C1)
+CREATE TABLE IF NOT EXISTS source_donnees (
+    code_source     VARCHAR(10)  PRIMARY KEY CHECK (code_source ~ '^[a-z]+$'),
+    nom             VARCHAR(80)  NOT NULL UNIQUE,
+    nature          VARCHAR(20)  NOT NULL
+                    CHECK (nature IN ('REST', 'FICHIER', 'SCRAPING', 'BASE_DE_DONNEES', 'BIG_DATA')),
+    url             TEXT         NOT NULL,
+    licence         TEXT         NOT NULL,
+    -- RG11 : ordre de préférence quand deux sources donnent le cours d'un même jour
+    -- (1 = prioritaire). NULL pour les sources qui ne fournissent pas de cours.
+    priorite_cours  SMALLINT     UNIQUE CHECK (priorite_cours > 0)
+);
+
+-- RG17 : motif de rejet d'une ligne lors d'un chargement (référentiel commun)
+CREATE TABLE IF NOT EXISTS motif_rejet (
+    code_motif   VARCHAR(30)   PRIMARY KEY CHECK (code_motif ~ '^[A-Z_]+$'),
+    libelle      VARCHAR(120)  NOT NULL UNIQUE
+);
+
+-- -----------------------------------------------------------------------------
+-- 2. Univers d'actifs
+-- -----------------------------------------------------------------------------
+
+-- RG1, RG2, RG4, RG5, RG6
 CREATE TABLE IF NOT EXISTS actif (
-    actif_id        INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    ticker          TEXT NOT NULL UNIQUE,  -- format EODHD : AAPL.US, TTE.PA, ADS.XETRA
-    symbole_dolthub TEXT UNIQUE,           -- US uniquement ; BRK.B côté DoltHub, BRK-B.US côté EODHD
-    nom             TEXT NOT NULL,
-    type_actif      TEXT NOT NULL CHECK (type_actif IN ('action', 'etf')),
-    bourse          TEXT NOT NULL,
-    devise          CHAR(3) NOT NULL,
-    code_pays       CHAR(2) NOT NULL REFERENCES pays,  -- pays de cotation
-    secteur_id      SMALLINT REFERENCES secteur,
-    marche_id       SMALLINT NOT NULL REFERENCES marche
+    id_actif      INTEGER       GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    symbole       VARCHAR(20)   NOT NULL CHECK (symbole ~ '^[A-Z0-9][A-Z0-9.\-]*$'),
+    code_place    VARCHAR(10)   NOT NULL REFERENCES place_cotation (code_place),
+    -- RG4 : ticker au format EODHD, déduit du symbole et de la place (ex. TTE.PA)
+    ticker        VARCHAR(32)   GENERATED ALWAYS AS (symbole || '.' || code_place) STORED,
+    nom           VARCHAR(120)  NOT NULL,
+    type_actif    VARCHAR(10)   NOT NULL DEFAULT 'ACTION' CHECK (type_actif IN ('ACTION', 'ETF')),
+    code_marche   VARCHAR(10)   NOT NULL REFERENCES marche (code_marche),
+    code_secteur  SMALLINT      REFERENCES secteur (code_secteur),
+    CONSTRAINT uq_actif_symbole_place UNIQUE (symbole, code_place),
+    CONSTRAINT uq_actif_ticker UNIQUE (ticker)
 );
-CREATE INDEX IF NOT EXISTS idx_actif_marche ON actif (marche_id);
+CREATE INDEX IF NOT EXISTS ix_actif_marche  ON actif (code_marche);
+CREATE INDEX IF NOT EXISTS ix_actif_secteur ON actif (code_secteur);
 
+-- RG7, RG8 : association n,n APPARTENIR historisée (période d'appartenance)
 CREATE TABLE IF NOT EXISTS composition_indice (
-    indice_id            SMALLINT NOT NULL REFERENCES indice,
-    actif_id             INTEGER  NOT NULL REFERENCES actif,
-    premiere_observation DATE NOT NULL,
-    derniere_observation DATE NOT NULL,
-    PRIMARY KEY (indice_id, actif_id),
-    CHECK (derniere_observation >= premiere_observation)
+    code_indice  VARCHAR(10)  NOT NULL REFERENCES indice (code_indice),
+    id_actif     INTEGER      NOT NULL REFERENCES actif (id_actif),
+    date_debut   DATE         NOT NULL,
+    date_fin     DATE,
+    PRIMARY KEY (code_indice, id_actif, date_debut),
+    CONSTRAINT ck_composition_periode CHECK (date_fin IS NULL OR date_fin >= date_debut)
 );
+-- RG8 : une seule appartenance en cours par couple (indice, actif)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_composition_en_cours
+    ON composition_indice (code_indice, id_actif) WHERE date_fin IS NULL;
+CREATE INDEX IF NOT EXISTS ix_composition_actif ON composition_indice (id_actif);
 
--- ---------------------------------------------------------------------------
--- Cours et opérations sur titres
--- ---------------------------------------------------------------------------
+-- -----------------------------------------------------------------------------
+-- 3. Faits quotidiens : cours, macroéconomie, sentiment
+-- -----------------------------------------------------------------------------
+
+-- RG10, RG11, RG12 : cours quotidien d'un actif, tel que fourni par une source
 CREATE TABLE IF NOT EXISTS cours_quotidien (
-    actif_id      INTEGER  NOT NULL REFERENCES actif,
-    date_cours    DATE     NOT NULL,
-    source_id     SMALLINT NOT NULL REFERENCES source,
-    ouverture     NUMERIC(14, 4) NOT NULL CHECK (ouverture > 0),
-    haut          NUMERIC(14, 4) NOT NULL CHECK (haut > 0),
-    bas           NUMERIC(14, 4) NOT NULL CHECK (bas > 0),
-    cloture       NUMERIC(14, 4) NOT NULL CHECK (cloture > 0),
-    cloture_ajustee NUMERIC(18, 6),        -- splits et dividendes ; NULL tant que non calculée
-    volume          BIGINT CHECK (volume >= 0),  -- tel que fourni par la source
-    volume_ajuste   BIGINT CHECK (volume_ajuste >= 0),
-    PRIMARY KEY (actif_id, date_cours, source_id),
-    CHECK (haut >= bas)
+    id_cours         BIGINT         GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    id_actif         INTEGER        NOT NULL REFERENCES actif (id_actif),
+    jour             DATE           NOT NULL CHECK (jour >= DATE '1990-01-01'),
+    code_source      VARCHAR(10)    NOT NULL REFERENCES source_donnees (code_source),
+    ouverture        NUMERIC(18,6)  NOT NULL CHECK (ouverture > 0),
+    plus_haut        NUMERIC(18,6)  NOT NULL CHECK (plus_haut > 0),
+    plus_bas         NUMERIC(18,6)  NOT NULL CHECK (plus_bas > 0),
+    cloture          NUMERIC(18,6)  NOT NULL CHECK (cloture > 0),
+    cloture_ajustee  NUMERIC(18,6)  CHECK (cloture_ajustee > 0),  -- fournie par EODHD seulement
+    volume           BIGINT         NOT NULL CHECK (volume >= 0),
+    -- RG12 : cohérence d'une bougie
+    CONSTRAINT ck_cours_haut_bas CHECK (plus_haut >= plus_bas),
+    CONSTRAINT ck_cours_ouverture CHECK (ouverture BETWEEN plus_bas AND plus_haut),
+    CONSTRAINT ck_cours_cloture CHECK (cloture BETWEEN plus_bas AND plus_haut),
+    -- RG10 : un seul cours par actif, par jour et par source (clé de l'import idempotent)
+    CONSTRAINT uq_cours_actif_jour_source UNIQUE (id_actif, jour, code_source)
 );
-CREATE INDEX IF NOT EXISTS idx_cours_date ON cours_quotidien (date_cours);
-CREATE INDEX IF NOT EXISTS idx_cours_source_date ON cours_quotidien (source_id, date_cours);
+CREATE INDEX IF NOT EXISTS ix_cours_jour ON cours_quotidien (jour);
 
-CREATE TABLE IF NOT EXISTS evenement_titre (
-    actif_id    INTEGER NOT NULL REFERENCES actif,
-    date_effet  DATE    NOT NULL,
-    type_evenement TEXT NOT NULL CHECK (type_evenement IN ('split', 'dividende')),
-    valeur      NUMERIC(18, 9) NOT NULL CHECK (valeur > 0),  -- ratio du split ou montant du dividende
-    source_id   SMALLINT NOT NULL REFERENCES source,
-    PRIMARY KEY (actif_id, date_effet, type_evenement)
-);
-
--- ---------------------------------------------------------------------------
--- Macroéconomie et énergie
--- ---------------------------------------------------------------------------
+-- RG13 : indicateur macroéconomique ou énergie
 CREATE TABLE IF NOT EXISTS indicateur (
-    indicateur_id SMALLINT PRIMARY KEY,
-    code          TEXT NOT NULL UNIQUE,
-    libelle       TEXT NOT NULL,
-    unite         TEXT NOT NULL,
-    frequence     TEXT NOT NULL CHECK (frequence IN ('quotidienne', 'mensuelle')),
-    zone          TEXT NOT NULL,
-    source_id     SMALLINT NOT NULL REFERENCES source,
-    -- délai estimé avant que la valeur soit connue : évite de faire apprendre
-    -- au modèle une donnée qui n'était pas encore publiée à la date du signal
-    delai_publication_jours SMALLINT NOT NULL CHECK (delai_publication_jours >= 0)
+    code_indicateur          VARCHAR(20)   PRIMARY KEY CHECK (code_indicateur ~ '^[A-Z_]+$'),
+    libelle                  VARCHAR(100)  NOT NULL UNIQUE,
+    unite                    VARCHAR(30)   NOT NULL,
+    frequence                CHAR(1)       NOT NULL CHECK (frequence IN ('J', 'M')),  -- jour, mois
+    perimetre                VARCHAR(10)   NOT NULL CHECK (perimetre IN ('US', 'ZONE_EURO', 'MONDE')),
+    code_serie               VARCHAR(60)   NOT NULL,  -- identifiant de la série chez la source
+    code_source              VARCHAR(10)   NOT NULL REFERENCES source_donnees (code_source),
+    -- RG15 : délai entre la fin de la période observée et la publication
+    delai_publication_jours  SMALLINT      NOT NULL DEFAULT 0 CHECK (delai_publication_jours >= 0),
+    CONSTRAINT uq_indicateur_serie UNIQUE (code_source, code_serie)
 );
 
+-- RG14, RG15 : observation d'un indicateur à une date
 CREATE TABLE IF NOT EXISTS observation_indicateur (
-    indicateur_id    SMALLINT NOT NULL REFERENCES indicateur,
-    date_observation DATE NOT NULL,
-    valeur           NUMERIC(14, 4) NOT NULL,
-    PRIMARY KEY (indicateur_id, date_observation)
+    id_observation      BIGINT         GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    code_indicateur     VARCHAR(20)    NOT NULL REFERENCES indicateur (code_indicateur),
+    date_observation    DATE           NOT NULL,  -- mensuel : 1er jour du mois
+    valeur              NUMERIC(14,4)  NOT NULL,  -- pas de CHECK > 0 : le WTI a coté -37 $ le 20/04/2020
+    date_disponibilite  DATE           NOT NULL,  -- calculée par déclencheur si absente
+    CONSTRAINT uq_observation UNIQUE (code_indicateur, date_observation),
+    CONSTRAINT ck_observation_disponibilite CHECK (date_disponibilite >= date_observation)
 );
+CREATE INDEX IF NOT EXISTS ix_observation_disponibilite
+    ON observation_indicateur (code_indicateur, date_disponibilite);
 
--- ---------------------------------------------------------------------------
--- Sentiment de l'actualité (GDELT, agrégé par pays et par jour)
--- ---------------------------------------------------------------------------
+-- RG15 : date à partir de laquelle une observation peut être utilisée par le modèle
+--   quotidien : date_observation + délai
+--   mensuel   : dernier jour du mois observé + délai
+CREATE OR REPLACE FUNCTION calculer_date_disponibilite() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_frequence CHAR(1);
+    v_delai     SMALLINT;
+BEGIN
+    SELECT frequence, delai_publication_jours INTO v_frequence, v_delai
+    FROM indicateur WHERE code_indicateur = NEW.code_indicateur;
+
+    IF v_frequence = 'M' AND EXTRACT(DAY FROM NEW.date_observation) <> 1 THEN
+        RAISE EXCEPTION 'indicateur mensuel % : date_observation % doit être le 1er du mois',
+            NEW.code_indicateur, NEW.date_observation;
+    END IF;
+
+    IF NEW.date_disponibilite IS NULL THEN
+        IF v_frequence = 'M' THEN
+            NEW.date_disponibilite :=
+                (NEW.date_observation + INTERVAL '1 month' - INTERVAL '1 day')::date + v_delai;
+        ELSE
+            NEW.date_disponibilite := NEW.date_observation + v_delai;
+        END IF;
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE OR REPLACE TRIGGER tg_observation_disponibilite
+    BEFORE INSERT OR UPDATE ON observation_indicateur
+    FOR EACH ROW EXECUTE FUNCTION calculer_date_disponibilite();
+
+-- RG16 : sentiment de l'actualité agrégé par pays et par jour (GDELT)
 CREATE TABLE IF NOT EXISTS sentiment_quotidien (
-    code_pays       CHAR(2) NOT NULL REFERENCES pays,
-    date_sentiment  DATE    NOT NULL,
-    nb_evenements   BIGINT  NOT NULL CHECK (nb_evenements > 0),
-    nb_mentions     BIGINT  NOT NULL CHECK (nb_mentions >= 0),
-    ton_moyen       NUMERIC(8, 4) NOT NULL,  -- pondéré par le nombre de mentions
-    goldstein_moyen NUMERIC(8, 4) NOT NULL,
-    PRIMARY KEY (code_pays, date_sentiment)
+    id_sentiment     BIGINT        GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    code_pays        CHAR(2)       NOT NULL REFERENCES pays (code_pays),
+    jour             DATE          NOT NULL CHECK (jour >= DATE '2015-02-18'),  -- début de GDELT 2.0
+    nb_evenements    INTEGER       NOT NULL CHECK (nb_evenements >= 0),
+    nb_mentions      BIGINT        NOT NULL CHECK (nb_mentions >= 0),
+    ton_moyen        NUMERIC(8,4)  CHECK (ton_moyen BETWEEN -100 AND 100),
+    goldstein_moyen  NUMERIC(6,3)  CHECK (goldstein_moyen BETWEEN -10 AND 10),
+    CONSTRAINT uq_sentiment_pays_jour UNIQUE (code_pays, jour)
 );
 
--- ---------------------------------------------------------------------------
--- Résultats du modèle (tables remplies à l'étape suivante du projet)
--- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS modele (
-    modele_id  INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nom        TEXT NOT NULL,
-    version    TEXT NOT NULL,
-    marche_id  SMALLINT REFERENCES marche,  -- NULL = modèle global
-    entraine_le TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (nom, version)
-);
+-- -----------------------------------------------------------------------------
+-- 4. Journal des chargements
+-- -----------------------------------------------------------------------------
 
-CREATE TABLE IF NOT EXISTS signal (
-    signal_id   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    actif_id    INTEGER NOT NULL REFERENCES actif,
-    modele_id   INTEGER NOT NULL REFERENCES modele,
-    date_signal DATE    NOT NULL,
-    direction   TEXT    NOT NULL CHECK (direction IN ('achat', 'vente', 'neutre')),
-    probabilite NUMERIC(5, 4) NOT NULL CHECK (probabilite BETWEEN 0 AND 1),
-    explication JSONB,  -- contributions des variables au signal
-    UNIQUE (actif_id, modele_id, date_signal)
-);
-
-CREATE TABLE IF NOT EXISTS trade_simule (
-    trade_id     BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    signal_id    BIGINT NOT NULL UNIQUE REFERENCES signal,
-    date_entree  DATE NOT NULL,
-    prix_entree  NUMERIC(14, 4) NOT NULL CHECK (prix_entree > 0),
-    date_sortie  DATE,
-    prix_sortie  NUMERIC(14, 4) CHECK (prix_sortie > 0),
-    CHECK (date_sortie IS NULL OR date_sortie >= date_entree)
-);
-
--- ---------------------------------------------------------------------------
--- Traçabilité des chargements
--- ---------------------------------------------------------------------------
+-- RG17, RG18 : une exécution d'une étape du chargement
 CREATE TABLE IF NOT EXISTS execution_chargement (
-    execution_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    etape        TEXT NOT NULL,
-    source_id    SMALLINT REFERENCES source,
-    debut        TIMESTAMPTZ NOT NULL,
-    fin          TIMESTAMPTZ NOT NULL,
-    statut       TEXT NOT NULL CHECK (statut IN ('ok', 'partiel', 'echec')),
-    nb_lus       BIGINT NOT NULL DEFAULT 0,
-    nb_rejetes   BIGINT NOT NULL DEFAULT 0,
-    nb_ecrits    BIGINT NOT NULL DEFAULT 0,
-    rejets       JSONB NOT NULL DEFAULT '{}',  -- nombre de lignes rejetées par motif
-    message      TEXT
+    id_execution    BIGINT        GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    etape           VARCHAR(20)   NOT NULL,  -- univers, macro, dolthub, eodhd, gdelt, dataset
+    code_source     VARCHAR(10)   REFERENCES source_donnees (code_source),  -- NULL pour « dataset »
+    fichier_brut    TEXT,                    -- chemin relatif dans data/raw
+    debut           TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    fin             TIMESTAMPTZ,
+    statut          VARCHAR(10)   NOT NULL DEFAULT 'EN_COURS'
+                    CHECK (statut IN ('EN_COURS', 'SUCCES', 'ECHEC')),
+    lignes_lues     INTEGER       NOT NULL DEFAULT 0 CHECK (lignes_lues >= 0),
+    lignes_ecrites  INTEGER       NOT NULL DEFAULT 0 CHECK (lignes_ecrites >= 0),
+    -- lignes valides déjà présentes en base (ignorées par ON CONFLICT) : preuve d'idempotence
+    lignes_deja_presentes INTEGER NOT NULL DEFAULT 0 CHECK (lignes_deja_presentes >= 0),
+    message         TEXT,
+    CONSTRAINT ck_execution_duree CHECK (fin IS NULL OR fin >= debut)
 );
+CREATE INDEX IF NOT EXISTS ix_execution_debut ON execution_chargement (debut);
+CREATE INDEX IF NOT EXISTS ix_execution_source ON execution_chargement (code_source);
 
--- ---------------------------------------------------------------------------
--- Données de référence
--- ---------------------------------------------------------------------------
-INSERT INTO source (source_id, code, nature, nom, priorite_cours) VALUES
-    (1, 'eodhd',     'Service web REST',  'API EODHD',                        2),
-    (2, 'fred',      'Fichier de données', 'CSV FRED',                        NULL),
-    (3, 'bce',       'Fichier de données', 'CSV BCE',                         NULL),
-    (4, 'wikipedia', 'Scraping',          'Wikipedia, compositions d''indices', NULL),
-    (5, 'dolthub',   'Base de données',   'DoltHub post-no-preference/stocks', 1),
-    (6, 'gdelt',     'Système big data',  'GDELT 2.0 sur BigQuery',           NULL)
-ON CONFLICT (source_id) DO NOTHING;
+-- RG17 : association n,n REJETER, porteuse du nombre de lignes rejetées par motif
+CREATE TABLE IF NOT EXISTS rejet_chargement (
+    id_execution  BIGINT       NOT NULL REFERENCES execution_chargement (id_execution) ON DELETE CASCADE,
+    code_motif    VARCHAR(30)  NOT NULL REFERENCES motif_rejet (code_motif),
+    nb_lignes     INTEGER      NOT NULL CHECK (nb_lignes > 0),
+    PRIMARY KEY (id_execution, code_motif)
+);
+CREATE INDEX IF NOT EXISTS ix_rejet_motif ON rejet_chargement (code_motif);
 
-INSERT INTO marche (marche_id, code, libelle) VALUES
-    (1, 'US',      'États-Unis'),
-    (2, 'FR_EU',   'France et zone euro'),
-    (3, 'ENERGIE', 'Énergie')
-ON CONFLICT (marche_id) DO NOTHING;
+-- -----------------------------------------------------------------------------
+-- 5. Bloc 2 : modèles, signaux, trades simulés
+-- -----------------------------------------------------------------------------
 
-INSERT INTO pays (code_fips, code_iso, nom, zone_euro) VALUES
-    ('US', 'US', 'États-Unis', FALSE),
-    ('FR', 'FR', 'France',     TRUE),
-    ('GM', 'DE', 'Allemagne',  TRUE),
-    ('IT', 'IT', 'Italie',     TRUE),
-    ('SP', 'ES', 'Espagne',    TRUE),
-    ('NL', 'NL', 'Pays-Bas',   TRUE),
-    ('BE', 'BE', 'Belgique',   TRUE),
-    ('FI', 'FI', 'Finlande',   TRUE)
-ON CONFLICT (code_fips) DO NOTHING;
+-- RG19 : modèle entraîné (par marché, ou global si code_marche est NULL)
+CREATE TABLE IF NOT EXISTS modele (
+    id_modele            INTEGER      GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    nom                  VARCHAR(60)  NOT NULL,
+    version              VARCHAR(20)  NOT NULL,
+    algorithme           VARCHAR(30)  NOT NULL DEFAULT 'XGBoost',
+    code_marche          VARCHAR(10)  REFERENCES marche (code_marche),
+    date_entrainement    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    debut_apprentissage  DATE         NOT NULL,
+    fin_apprentissage    DATE         NOT NULL,
+    hyperparametres      JSONB        NOT NULL DEFAULT '{}'::jsonb,
+    metriques            JSONB        NOT NULL DEFAULT '{}'::jsonb,  -- résultats walk-forward
+    CONSTRAINT uq_modele_nom_version UNIQUE (nom, version),
+    CONSTRAINT ck_modele_periode CHECK (fin_apprentissage >= debut_apprentissage)
+);
+CREATE INDEX IF NOT EXISTS ix_modele_marche ON modele (code_marche);
 
-INSERT INTO secteur (secteur_id, libelle) VALUES
-    (1, 'Communication Services'), (2, 'Consumer Discretionary'), (3, 'Consumer Staples'),
-    (4, 'Energy'), (5, 'Financials'), (6, 'Health Care'), (7, 'Industrials'),
-    (8, 'Information Technology'), (9, 'Materials'), (10, 'Real Estate'), (11, 'Utilities')
-ON CONFLICT (secteur_id) DO NOTHING;
+-- RG20 : signal explicable émis par un modèle pour un actif et un jour
+CREATE TABLE IF NOT EXISTS signal (
+    id_signal           BIGINT        GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    id_modele           INTEGER       NOT NULL REFERENCES modele (id_modele),
+    id_actif            INTEGER       NOT NULL REFERENCES actif (id_actif),
+    jour                DATE          NOT NULL,
+    decision            VARCHAR(6)    NOT NULL CHECK (decision IN ('ACHAT', 'VENTE', 'NEUTRE')),
+    probabilite_hausse  NUMERIC(5,4)  NOT NULL CHECK (probabilite_hausse BETWEEN 0 AND 1),
+    explication         JSONB         NOT NULL,  -- contributions par variable (ex. valeurs SHAP)
+    resume_explication  TEXT          NOT NULL,  -- phrase lisible destinée au média
+    cree_le             TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    CONSTRAINT uq_signal_modele_actif_jour UNIQUE (id_modele, id_actif, jour)
+);
+CREATE INDEX IF NOT EXISTS ix_signal_actif_jour ON signal (id_actif, jour);
+CREATE INDEX IF NOT EXISTS ix_signal_jour ON signal (jour);
 
-INSERT INTO indice (indice_id, code, nom) VALUES
-    (1, 'SP500',  'S&P 500'),
-    (2, 'CAC40',  'CAC 40'),
-    (3, 'ESTX50', 'Euro Stoxx 50')
-ON CONFLICT (indice_id) DO NOTHING;
+-- RG21 : trade simulé (paper trading) déclenché par un signal
+CREATE TABLE IF NOT EXISTS trade_simule (
+    id_trade     BIGINT         GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    id_signal    BIGINT         NOT NULL UNIQUE REFERENCES signal (id_signal),  -- cardinalité 0,1 côté signal
+    sens         VARCHAR(5)     NOT NULL CHECK (sens IN ('LONG', 'SHORT')),
+    date_entree  DATE           NOT NULL,
+    prix_entree  NUMERIC(18,6)  NOT NULL CHECK (prix_entree > 0),
+    quantite     NUMERIC(18,6)  NOT NULL CHECK (quantite > 0),
+    date_sortie  DATE,
+    prix_sortie  NUMERIC(18,6)  CHECK (prix_sortie > 0),
+    frais        NUMERIC(12,4)  NOT NULL DEFAULT 0 CHECK (frais >= 0),
+    rendement    NUMERIC(12,6)  GENERATED ALWAYS AS (
+                     CASE sens WHEN 'LONG'  THEN prix_sortie / prix_entree - 1
+                               WHEN 'SHORT' THEN 1 - prix_sortie / prix_entree END
+                 ) STORED,  -- NULL tant que le trade est ouvert
+    CONSTRAINT ck_trade_sortie CHECK ((date_sortie IS NULL) = (prix_sortie IS NULL)),
+    CONSTRAINT ck_trade_dates CHECK (date_sortie IS NULL OR date_sortie >= date_entree)
+);
+CREATE INDEX IF NOT EXISTS ix_trade_entree ON trade_simule (date_entree);
 
-INSERT INTO indicateur
-    (indicateur_id, code, libelle, unite, frequence, zone, source_id, delai_publication_jours)
-VALUES
-    (1, 'vix',           'Indice de volatilité VIX',              'points',    'quotidienne', 'US',         2, 1),
-    (2, 'petrole_wti',   'Pétrole WTI',                           'USD/baril', 'quotidienne', 'Monde',      2, 7),
-    (3, 'petrole_brent', 'Pétrole Brent',                         'USD/baril', 'quotidienne', 'Monde',      2, 7),
-    (4, 'gaz_henry_hub', 'Gaz naturel Henry Hub',                 'USD/MMBtu', 'quotidienne', 'US',         2, 7),
-    (5, 'gaz_europe',    'Gaz naturel Europe',                    'USD/MMBtu', 'mensuelle',   'Zone euro',  2, 50),
-    (6, 'taux_fed',      'Taux effectif des fonds fédéraux',      '%',         'quotidienne', 'US',         2, 1),
-    (7, 'taux_bce',      'Taux de la facilité de dépôt de la BCE', '%',        'quotidienne', 'Zone euro',  2, 1),
-    (8, 'inflation_zone_euro', 'Inflation HICP, variation annuelle', '%',      'mensuelle',   'Zone euro',  3, 50)
-ON CONFLICT (indicateur_id) DO NOTHING;
+-- -----------------------------------------------------------------------------
+-- 6. Vues
+-- -----------------------------------------------------------------------------
 
--- ---------------------------------------------------------------------------
--- Vues
--- ---------------------------------------------------------------------------
-
--- Une seule ligne par actif et par jour : celle de la source prioritaire.
-CREATE OR REPLACE VIEW v_cours_consolide AS
-SELECT DISTINCT ON (c.actif_id, c.date_cours)
-       c.actif_id, c.date_cours, c.source_id, c.ouverture, c.haut, c.bas, c.cloture,
-       c.cloture_ajustee, c.volume_ajuste
+-- RG11 : cours consolidé, un seul par actif et par jour, la source prioritaire l'emporte
+CREATE OR REPLACE VIEW cours_consolide AS
+SELECT DISTINCT ON (c.id_actif, c.jour)
+       c.id_actif, c.jour, c.ouverture, c.plus_haut, c.plus_bas, c.cloture,
+       c.cloture_ajustee, c.volume, c.code_source
 FROM cours_quotidien c
-JOIN source s USING (source_id)
-WHERE c.cloture_ajustee IS NOT NULL
-ORDER BY c.actif_id, c.date_cours, s.priorite_cours;
+JOIN source_donnees s ON s.code_source = c.code_source
+ORDER BY c.id_actif, c.jour, s.priorite_cours NULLS LAST;
 
--- Contrôle qualité : écart entre deux sources sur le même actif et le même jour.
-CREATE OR REPLACE VIEW v_ecart_sources AS
-SELECT a.ticker, c1.date_cours,
-       c1.cloture AS cloture_dolthub, c2.cloture AS cloture_eodhd,
-       c1.cloture_ajustee AS ajustee_dolthub, c2.cloture_ajustee AS ajustee_eodhd,
-       abs(c1.cloture_ajustee / c2.cloture_ajustee - 1) AS ecart_relatif
-FROM cours_quotidien c1
-JOIN cours_quotidien c2 USING (actif_id, date_cours)
-JOIN actif a USING (actif_id)
-WHERE c1.source_id = 5 AND c2.source_id = 1;
+-- Contrôle qualité : écart de clôture entre deux sources pour un même actif et un même jour
+CREATE OR REPLACE VIEW ecart_sources_cours AS
+SELECT a.id_actif, a.jour,
+       a.code_source AS source_1, a.cloture AS cloture_1,
+       b.code_source AS source_2, b.cloture AS cloture_2,
+       round(abs(a.cloture - b.cloture) / b.cloture * 100, 4) AS ecart_pct
+FROM cours_quotidien a
+JOIN cours_quotidien b
+  ON b.id_actif = a.id_actif AND b.jour = a.jour AND b.code_source > a.code_source;
 
--- Table finale pour le modèle : une ligne par actif et par jour, les 5 sources réunies.
--- Macro : dernière valeur déjà publiée à la date du cours.
--- Sentiment : veille du cours, car la journée en cours n'est pas terminée à la clôture.
+-- Table finale pour le modèle : une ligne par actif et par jour de cotation.
+-- Vue matérialisée : calculée une fois après chaque import, lue souvent (API, entraînement).
+-- À rafraîchir après chaque import : REFRESH MATERIALIZED VIEW CONCURRENTLY dataset_quotidien;
+-- RG15 : la macro est la dernière valeur DISPONIBLE au jour J (pas de fuite d'information),
+--        au plus 10 jours d'ancienneté pour une série quotidienne, 75 pour une mensuelle.
+-- RG16 : le sentiment est celui du pays de la place de cotation, dernier jour complet
+--        strictement antérieur à J, au plus 7 jours d'ancienneté.
 CREATE MATERIALIZED VIEW IF NOT EXISTS dataset_quotidien AS
-WITH dates AS (
-    SELECT DISTINCT date_cours FROM cours_quotidien
+WITH cours AS (
+    SELECT cc.*, a.ticker, a.code_marche, a.code_place, a.code_secteur, a.type_actif,
+           p.code_pays
+    FROM cours_consolide cc
+    JOIN actif a          ON a.id_actif = cc.id_actif
+    JOIN place_cotation p ON p.code_place = a.code_place
+),
+jours AS (
+    SELECT DISTINCT jour FROM cours
 ),
 macro AS (
-    SELECT d.date_cours, i.code, o.valeur
-    FROM dates d
+    SELECT j.jour,
+           max(o.valeur) FILTER (WHERE i.code_indicateur = 'VIX')       AS vix,
+           max(o.valeur) FILTER (WHERE i.code_indicateur = 'WTI')       AS petrole_wti,
+           max(o.valeur) FILTER (WHERE i.code_indicateur = 'BRENT')     AS petrole_brent,
+           max(o.valeur) FILTER (WHERE i.code_indicateur = 'HENRY_HUB') AS gaz_henry_hub,
+           max(o.valeur) FILTER (WHERE i.code_indicateur = 'TAUX_FED')  AS taux_fed,
+           max(o.valeur) FILTER (WHERE i.code_indicateur = 'HICP_ZE')   AS inflation_zone_euro
+    FROM jours j
     CROSS JOIN indicateur i
-    CROSS JOIN LATERAL (
-        SELECT valeur
-        FROM observation_indicateur oi
-        WHERE oi.indicateur_id = i.indicateur_id
-          AND oi.date_observation <= d.date_cours - i.delai_publication_jours
-        ORDER BY oi.date_observation DESC
+    LEFT JOIN LATERAL (
+        SELECT ob.valeur
+        FROM observation_indicateur ob
+        WHERE ob.code_indicateur = i.code_indicateur
+          AND ob.date_disponibilite <= j.jour
+          AND ob.date_disponibilite > j.jour - CASE i.frequence WHEN 'J' THEN 10 ELSE 75 END
+        ORDER BY ob.date_disponibilite DESC, ob.date_observation DESC
         LIMIT 1
-    ) o
+    ) o ON true
+    GROUP BY j.jour
 ),
-macro_jour AS (
-    SELECT date_cours,
-           MAX(valeur) FILTER (WHERE code = 'vix')                 AS vix,
-           MAX(valeur) FILTER (WHERE code = 'petrole_wti')         AS petrole_wti,
-           MAX(valeur) FILTER (WHERE code = 'petrole_brent')       AS petrole_brent,
-           MAX(valeur) FILTER (WHERE code = 'gaz_henry_hub')       AS gaz_henry_hub,
-           MAX(valeur) FILTER (WHERE code = 'gaz_europe')          AS gaz_europe,
-           MAX(valeur) FILTER (WHERE code = 'taux_fed')            AS taux_fed,
-           MAX(valeur) FILTER (WHERE code = 'taux_bce')            AS taux_bce,
-           MAX(valeur) FILTER (WHERE code = 'inflation_zone_euro') AS inflation_zone_euro
-    FROM macro
-    GROUP BY date_cours
+pays_jours AS (
+    SELECT DISTINCT jour, code_pays FROM cours
+),
+sentiment AS (
+    SELECT pj.jour, pj.code_pays, s.jour AS sentiment_jour,
+           s.nb_evenements, s.nb_mentions, s.ton_moyen, s.goldstein_moyen
+    FROM pays_jours pj
+    LEFT JOIN LATERAL (
+        SELECT sq.jour, sq.nb_evenements, sq.nb_mentions, sq.ton_moyen, sq.goldstein_moyen
+        FROM sentiment_quotidien sq
+        WHERE sq.code_pays = pj.code_pays
+          AND sq.jour < pj.jour
+          AND sq.jour >= pj.jour - 7
+        ORDER BY sq.jour DESC
+        LIMIT 1
+    ) s ON true
 )
-SELECT c.actif_id, a.ticker, m.code AS marche, sc.libelle AS secteur, a.code_pays,
-       c.date_cours, c.ouverture, c.haut, c.bas, c.cloture, c.cloture_ajustee,
-       c.volume_ajuste, c.source_id,
-       mj.vix, mj.petrole_wti, mj.petrole_brent, mj.gaz_henry_hub, mj.gaz_europe,
-       mj.taux_fed, mj.taux_bce, mj.inflation_zone_euro,
-       s.ton_moyen, s.goldstein_moyen, s.nb_mentions
-FROM v_cours_consolide c
-JOIN actif a USING (actif_id)
-JOIN marche m USING (marche_id)
-LEFT JOIN secteur sc USING (secteur_id)
-LEFT JOIN macro_jour mj USING (date_cours)
-LEFT JOIN sentiment_quotidien s
-       ON s.code_pays = a.code_pays AND s.date_sentiment = c.date_cours - 1
-WITH NO DATA;
+SELECT c.id_actif, c.ticker, c.jour,
+       c.code_marche, c.code_place, c.code_pays, c.code_secteur, c.type_actif,
+       c.ouverture, c.plus_haut, c.plus_bas, c.cloture, c.cloture_ajustee, c.volume,
+       c.code_source AS source_cours,
+       m.vix, m.petrole_wti, m.petrole_brent, m.gaz_henry_hub, m.taux_fed, m.inflation_zone_euro,
+       s.sentiment_jour, s.nb_evenements, s.nb_mentions, s.ton_moyen, s.goldstein_moyen
+FROM cours c
+JOIN macro m          ON m.jour = c.jour
+LEFT JOIN sentiment s ON s.jour = c.jour AND s.code_pays = c.code_pays;
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_dataset_actif_date ON dataset_quotidien (actif_id, date_cours);
-CREATE INDEX IF NOT EXISTS idx_dataset_marche_date ON dataset_quotidien (marche, date_cours);
+-- Index unique : nécessaire au REFRESH ... CONCURRENTLY (l'API continue de lire pendant le calcul)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_dataset_actif_jour ON dataset_quotidien (id_actif, jour);
+CREATE INDEX IF NOT EXISTS ix_dataset_jour ON dataset_quotidien (jour);
+CREATE INDEX IF NOT EXISTS ix_dataset_marche_jour ON dataset_quotidien (code_marche, jour);
+CREATE INDEX IF NOT EXISTS ix_dataset_ticker ON dataset_quotidien (ticker);
+
+-- -----------------------------------------------------------------------------
+-- 7. Commentaires (dictionnaire des données consultable dans la base)
+-- -----------------------------------------------------------------------------
+COMMENT ON TABLE marche IS 'Marché de modélisation : un modèle XGBoost par marché (RG1)';
+COMMENT ON TABLE pays IS 'Pays du périmètre ; code ISO 3166-1 et code FIPS utilisé par GDELT (RG3)';
+COMMENT ON TABLE place_cotation IS 'Place de cotation, identifiée par le suffixe de ticker EODHD (RG2)';
+COMMENT ON TABLE secteur IS 'Secteur d''activité, nomenclature GICS (RG5)';
+COMMENT ON TABLE indice IS 'Indice boursier dont la composition est scrapée sur Wikipedia (RG7)';
+COMMENT ON TABLE source_donnees IS 'Les 5 sources de données du projet (RG9)';
+COMMENT ON TABLE motif_rejet IS 'Référentiel des motifs de rejet d''une ligne au chargement (RG17)';
+COMMENT ON TABLE actif IS 'Action ou ETF suivi par le projet (RG4 à RG6)';
+COMMENT ON TABLE composition_indice IS 'Appartenance historisée d''un actif à un indice (RG7, RG8)';
+COMMENT ON TABLE cours_quotidien IS 'Cours quotidien d''un actif tel que fourni par une source (RG10 à RG12)';
+COMMENT ON TABLE indicateur IS 'Indicateur macroéconomique ou énergie (RG13)';
+COMMENT ON TABLE observation_indicateur IS 'Valeur d''un indicateur à une date, avec sa date de disponibilité (RG14, RG15)';
+COMMENT ON TABLE sentiment_quotidien IS 'Sentiment GDELT agrégé par pays et par jour (RG16)';
+COMMENT ON TABLE execution_chargement IS 'Journal des chargements : lignes lues, écrites, déjà présentes (RG18)';
+COMMENT ON TABLE rejet_chargement IS 'Lignes rejetées par motif pour une exécution (RG17)';
+COMMENT ON TABLE modele IS 'Modèle entraîné, par marché ou global (RG19, bloc 2)';
+COMMENT ON TABLE signal IS 'Signal explicable émis par un modèle (RG20, bloc 2)';
+COMMENT ON TABLE trade_simule IS 'Trade simulé, jamais réel, déclenché par un signal (RG21, bloc 2)';
+COMMENT ON VIEW cours_consolide IS 'Un cours par actif et par jour, source prioritaire (RG11)';
+COMMENT ON VIEW ecart_sources_cours IS 'Contrôle qualité : écart de clôture entre sources';
+COMMENT ON MATERIALIZED VIEW dataset_quotidien IS 'Table finale du modèle : prix + macro disponible + sentiment du pays';
+COMMENT ON COLUMN observation_indicateur.date_disponibilite IS 'Premier jour où la valeur est connue (RG15)';
+COMMENT ON COLUMN source_donnees.priorite_cours IS '1 = source retenue en priorité dans cours_consolide (RG11)';
+
+-- -----------------------------------------------------------------------------
+-- 8. Données de référence
+-- -----------------------------------------------------------------------------
+
+INSERT INTO marche (code_marche, libelle, description) VALUES
+    ('US',      'Actions et ETF US',          'Valeurs cotées aux États-Unis, hors énergie'),
+    ('EU',      'France et zone euro',        'Valeurs cotées dans la zone euro, hors énergie'),
+    ('ENERGIE', 'Énergie',                    'Valeurs et ETF du secteur énergie, toutes places')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO pays (code_pays, code_fips, nom, zone_euro) VALUES
+    ('US', 'US', 'États-Unis', false),
+    ('FR', 'FR', 'France',     true),
+    ('DE', 'GM', 'Allemagne',  true),
+    ('IT', 'IT', 'Italie',     true),
+    ('ES', 'SP', 'Espagne',    true),
+    ('NL', 'NL', 'Pays-Bas',   true),
+    ('BE', 'BE', 'Belgique',   true)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO place_cotation (code_place, nom, devise, fuseau_horaire, code_pays) VALUES
+    ('US',    'Bourses US (NYSE, Nasdaq)', 'USD', 'America/New_York', 'US'),
+    ('PA',    'Euronext Paris',            'EUR', 'Europe/Paris',     'FR'),
+    ('XETRA', 'Xetra (Francfort)',         'EUR', 'Europe/Berlin',    'DE'),
+    ('MI',    'Borsa Italiana (Milan)',    'EUR', 'Europe/Rome',      'IT'),
+    ('MC',    'Bolsa de Madrid',           'EUR', 'Europe/Madrid',    'ES'),
+    ('AS',    'Euronext Amsterdam',        'EUR', 'Europe/Amsterdam', 'NL'),
+    ('BR',    'Euronext Bruxelles',        'EUR', 'Europe/Brussels',  'BE')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO secteur (code_secteur, libelle_gics, libelle_fr) VALUES
+    (10, 'Energy',                 'Énergie'),
+    (15, 'Materials',              'Matériaux'),
+    (20, 'Industrials',            'Industrie'),
+    (25, 'Consumer Discretionary', 'Consommation discrétionnaire'),
+    (30, 'Consumer Staples',       'Consommation de base'),
+    (35, 'Health Care',            'Santé'),
+    (40, 'Financials',             'Finance'),
+    (45, 'Information Technology', 'Technologies de l''information'),
+    (50, 'Communication Services', 'Services de communication'),
+    (55, 'Utilities',              'Services aux collectivités'),
+    (60, 'Real Estate',            'Immobilier')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO indice (code_indice, nom, url_wikipedia) VALUES
+    ('SP500', 'S&P 500',       'https://en.wikipedia.org/wiki/List_of_S%26P_500_companies'),
+    ('CAC40', 'CAC 40',        'https://en.wikipedia.org/wiki/CAC_40'),
+    ('SX5E',  'Euro Stoxx 50', 'https://en.wikipedia.org/wiki/EURO_STOXX_50')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO source_donnees (code_source, nom, nature, url, licence, priorite_cours) VALUES
+    ('eodhd',     'API EODHD (cours de fin de journée)',      'REST',
+     'https://eodhd.com/api/eod/',                                        'Conditions EODHD, offre gratuite, usage personnel', 1),
+    ('fred',      'FRED, Fed de St. Louis (CSV)',            'FICHIER',
+     'https://fred.stlouisfed.org/graph/fredgraph.csv',                   'Domaine public ; VIX © CBOE, usage interne',        NULL),
+    ('bce',       'Banque centrale européenne (CSV)',        'FICHIER',
+     'https://data-api.ecb.europa.eu/service/data/ICP/',                  'Réutilisation libre avec mention de la source',      NULL),
+    ('wikipedia', 'Wikipedia (compositions d''indices)',     'SCRAPING',
+     'https://en.wikipedia.org/',                                         'CC BY-SA 4.0, attribution',                         NULL),
+    ('dolthub',   'DoltHub post-no-preference/stocks',       'BASE_DE_DONNEES',
+     'https://www.dolthub.com/repositories/post-no-preference/stocks',    'Données publiques',                                 2),
+    ('gdelt',     'GDELT 2.0 sur Google BigQuery',           'BIG_DATA',
+     'https://console.cloud.google.com/bigquery?p=gdelt-bq&d=gdeltv2',    'Libre d''usage, citation de GDELT',                 NULL)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO indicateur (code_indicateur, libelle, unite, frequence, perimetre, code_serie, code_source, delai_publication_jours) VALUES
+    ('VIX',       'Indice de volatilité CBOE VIX',          'points',      'J', 'US',        'VIXCLS',                 'fred', 1),
+    ('WTI',       'Pétrole brut WTI (Cushing)',             'USD/baril',   'J', 'US',        'DCOILWTICO',             'fred', 1),
+    ('BRENT',     'Pétrole brut Brent (Europe)',            'USD/baril',   'J', 'MONDE',     'DCOILBRENTEU',           'fred', 1),
+    ('HENRY_HUB', 'Gaz naturel Henry Hub',                  'USD/MMBtu',   'J', 'US',        'DHHNGSP',                'fred', 1),
+    ('TAUX_FED',  'Taux effectif des fonds fédéraux',       '%',           'J', 'US',        'DFF',                    'fred', 1),
+    ('HICP_ZE',   'Inflation zone euro (IPCH, sur un an)',  '%',           'M', 'ZONE_EURO', 'ICP.M.U2.N.000000.4.ANR', 'bce', 20)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO motif_rejet (code_motif, libelle) VALUES
+    ('DOUBLON',            'Même clé naturelle présente plusieurs fois dans le fichier'),
+    ('LIGNE_CORROMPUE',    'Ligne tronquée ou illisible (nombre de colonnes, encodage)'),
+    ('DATE_INVALIDE',      'Date absente ou impossible à lire en ISO 8601'),
+    ('VALEUR_MANQUANTE',   'Valeur obligatoire absente (vide, N/A, « . »)'),
+    ('HORS_DOMAINE',       'Valeur hors domaine (prix <= 0, volume < 0, ton hors [-100, 100])'),
+    ('INCOHERENCE_OHLC',   'Bougie incohérente (plus haut < plus bas, ouverture ou clôture hors bornes)'),
+    ('ACTIF_INCONNU',      'Ticker absent de l''univers d''actifs'),
+    ('HORS_PERIMETRE',     'Pays, place ou indicateur hors du périmètre du projet')
+ON CONFLICT DO NOTHING;
+
+-- -----------------------------------------------------------------------------
+-- 9. Rôle lecture seule pour l'API
+-- -----------------------------------------------------------------------------
+-- Rôle créé SANS mot de passe : aucun secret dans le dépôt. L'administrateur le
+-- définit une fois, en interactif, puis le reporte dans .env (voir modele_donnees.md) :
+--   psql -h localhost -U postgres -d pfe_signaux -c "\password api_lecture"
+-- Si l'utilisateur qui applique le schéma n'a pas le droit de créer des rôles
+-- (hébergeur mutualisé), le bloc affiche un avertissement et le reste du schéma
+-- est appliqué normalement.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'api_lecture') THEN
+        CREATE ROLE api_lecture LOGIN;
+        ALTER ROLE api_lecture SET default_transaction_read_only = on;
+    END IF;
+EXCEPTION WHEN insufficient_privilege THEN
+    RAISE WARNING 'Rôle api_lecture non créé (droits insuffisants) : à créer par un administrateur.';
+END $$;
+
+-- Droits de lecture seule, accordés par le propriétaire des tables (rejouable)
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'api_lecture') THEN
+        EXECUTE format('GRANT CONNECT ON DATABASE %I TO api_lecture', current_database());
+        GRANT USAGE ON SCHEMA public TO api_lecture;
+        GRANT SELECT ON ALL TABLES IN SCHEMA public TO api_lecture;
+        ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO api_lecture;
+    END IF;
+EXCEPTION WHEN insufficient_privilege THEN
+    RAISE WARNING 'Droits de api_lecture non accordés (droits insuffisants).';
+END $$;
+
+COMMIT;

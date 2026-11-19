@@ -1,1 +1,539 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1345" role="img" aria-label="MCD Merise : 15 entités reliées par 16 associations, avec leurs cardinalités." style="font-family:Segoe UI,Arial,sans-serif;background:#ffffff"><line x1="445.0" y1="324.7" x2="535.0" y2="403.9" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="350.7" y1="246.3" x2="244.7" y2="163.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="610.0" y1="310.0" x2="610.0" y2="395.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="610.0" y1="260.0" x2="610.0" y2="155.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="793.0" y1="308.8" x2="685.0" y2="403.9" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="850.0" y1="261.5" x2="965.1" y2="171.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="1303.0" y1="120.0" x2="1370.0" y2="120.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="1167.0" y1="120.0" x2="1105.0" y2="120.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="326.8" y1="470.0" x2="265.0" y2="470.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="473.2" y1="470.0" x2="535.0" y2="470.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="752.0" y1="470.0" x2="685.0" y2="470.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="888.0" y1="470.0" x2="955.0" y2="470.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="1303.0" y1="470.0" x2="1370.0" y2="470.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="1167.0" y1="470.0" x2="1105.0" y2="470.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="190.0" y1="625.0" x2="190.0" y2="553.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="190.0" y1="675.0" x2="190.0" y2="771.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="610.0" y1="675.0" x2="610.0" y2="787.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="610.0" y1="625.0" x2="610.0" y2="545.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="846.8" y1="673.0" x2="961.2" y2="771.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="793.2" y1="627.0" x2="685.0" y2="534.3" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="1208.7" y1="673.1" x2="1097.2" y2="771.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="1261.8" y1="627.0" x2="1385.5" y2="521.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="468.0" y1="830.0" x2="529.5" y2="830.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="332.0" y1="830.0" x2="265.0" y2="830.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="1303.0" y1="830.0" x2="1370.0" y2="830.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="1167.0" y1="830.0" x2="1105.0" y2="830.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="190.0" y1="1065.0" x2="190.0" y2="1175.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="190.0" y1="1015.0" x2="190.0" y2="889.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="468.0" y1="1040.0" x2="535.0" y2="1040.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="376.5" y1="1016.5" x2="249.0" y2="889.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="468.0" y1="1250.0" x2="535.0" y2="1250.0" style="stroke:#4d5f71;stroke-width:1.3"/><line x1="332.0" y1="1250.0" x2="286.9" y2="1250.0" style="stroke:#4d5f71;stroke-width:1.3"/><rect x="115.0" y="77.0" width="150.0" height="86.0" rx="3" style="fill:#e9eef3;stroke:#4d5f71;stroke-width:1.2"/><line x1="115.0" y1="105.0" x2="265.0" y2="105.0" style="stroke:#4d5f71;stroke-width:1"/><text x="190.0" y="96.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">INDICE</text><text x="125.0" y="121.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">indice_id</text><text x="125.0" y="137.0" text-anchor="start" style="fill:#1b2733;font-size:12px">code</text><text x="125.0" y="153.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nom</text><rect x="535.0" y="85.0" width="150.0" height="70.0" rx="3" style="fill:#e9eef3;stroke:#4d5f71;stroke-width:1.2"/><line x1="535.0" y1="113.0" x2="685.0" y2="113.0" style="stroke:#4d5f71;stroke-width:1"/><text x="610.0" y="104.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">SECTEUR</text><text x="545.0" y="129.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">secteur_id</text><text x="545.0" y="145.0" text-anchor="start" style="fill:#1b2733;font-size:12px">libelle</text><rect x="955.0" y="69.0" width="150.0" height="102.0" rx="3" style="fill:#e9eef3;stroke:#4d5f71;stroke-width:1.2"/><line x1="955.0" y1="97.0" x2="1105.0" y2="97.0" style="stroke:#4d5f71;stroke-width:1"/><text x="1030.0" y="88.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">PAYS</text><text x="965.0" y="113.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">code_fips</text><text x="965.0" y="129.0" text-anchor="start" style="fill:#1b2733;font-size:12px">code_iso</text><text x="965.0" y="145.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nom</text><text x="965.0" y="161.0" text-anchor="start" style="fill:#1b2733;font-size:12px">zone_euro</text><rect x="1370.0" y="61.0" width="150.0" height="118.0" rx="3" style="fill:#dcebf7;stroke:#4d5f71;stroke-width:1.2"/><line x1="1370.0" y1="89.0" x2="1520.0" y2="89.0" style="stroke:#4d5f71;stroke-width:1"/><text x="1445.0" y="80.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">SENTIMENT</text><text x="1380.0" y="105.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">date_sentiment</text><text x="1380.0" y="121.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nb_evenements</text><text x="1380.0" y="137.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nb_mentions</text><text x="1380.0" y="153.0" text-anchor="start" style="fill:#1b2733;font-size:12px">ton_moyen</text><text x="1380.0" y="169.0" text-anchor="start" style="fill:#1b2733;font-size:12px">goldstein_moyen</text><rect x="115.0" y="387.0" width="150.0" height="166.0" rx="3" style="fill:#dcebf7;stroke:#4d5f71;stroke-width:1.2"/><line x1="115.0" y1="415.0" x2="265.0" y2="415.0" style="stroke:#4d5f71;stroke-width:1"/><text x="190.0" y="406.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">COURS</text><text x="125.0" y="431.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">date_cours</text><text x="125.0" y="447.0" text-anchor="start" style="fill:#1b2733;font-size:12px">ouverture</text><text x="125.0" y="463.0" text-anchor="start" style="fill:#1b2733;font-size:12px">haut</text><text x="125.0" y="479.0" text-anchor="start" style="fill:#1b2733;font-size:12px">bas</text><text x="125.0" y="495.0" text-anchor="start" style="fill:#1b2733;font-size:12px">cloture</text><text x="125.0" y="511.0" text-anchor="start" style="fill:#1b2733;font-size:12px">cloture_ajustee</text><text x="125.0" y="527.0" text-anchor="start" style="fill:#1b2733;font-size:12px">volume</text><text x="125.0" y="543.0" text-anchor="start" style="fill:#1b2733;font-size:12px">volume_ajuste</text><rect x="535.0" y="395.0" width="150.0" height="150.0" rx="3" style="fill:#dcebf7;stroke:#4d5f71;stroke-width:1.2"/><line x1="535.0" y1="423.0" x2="685.0" y2="423.0" style="stroke:#4d5f71;stroke-width:1"/><text x="610.0" y="414.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">ACTIF</text><text x="545.0" y="439.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">actif_id</text><text x="545.0" y="455.0" text-anchor="start" style="fill:#1b2733;font-size:12px">ticker</text><text x="545.0" y="471.0" text-anchor="start" style="fill:#1b2733;font-size:12px">symbole_dolthub</text><text x="545.0" y="487.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nom</text><text x="545.0" y="503.0" text-anchor="start" style="fill:#1b2733;font-size:12px">type_actif</text><text x="545.0" y="519.0" text-anchor="start" style="fill:#1b2733;font-size:12px">bourse</text><text x="545.0" y="535.0" text-anchor="start" style="fill:#1b2733;font-size:12px">devise</text><rect x="955.0" y="427.0" width="150.0" height="86.0" rx="3" style="fill:#e9eef3;stroke:#4d5f71;stroke-width:1.2"/><line x1="955.0" y1="455.0" x2="1105.0" y2="455.0" style="stroke:#4d5f71;stroke-width:1"/><text x="1030.0" y="446.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">MARCHÉ</text><text x="965.0" y="471.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">marche_id</text><text x="965.0" y="487.0" text-anchor="start" style="fill:#1b2733;font-size:12px">code</text><text x="965.0" y="503.0" text-anchor="start" style="fill:#1b2733;font-size:12px">libelle</text><rect x="1370.0" y="419.0" width="150.0" height="102.0" rx="3" style="fill:#fbeccb;stroke:#4d5f71;stroke-width:1.2"/><line x1="1370.0" y1="447.0" x2="1520.0" y2="447.0" style="stroke:#4d5f71;stroke-width:1"/><text x="1445.0" y="438.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">MODÈLE</text><text x="1380.0" y="463.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">modele_id</text><text x="1380.0" y="479.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nom</text><text x="1380.0" y="495.0" text-anchor="start" style="fill:#1b2733;font-size:12px">version</text><text x="1380.0" y="511.0" text-anchor="start" style="fill:#1b2733;font-size:12px">entraine_le</text><rect x="115.0" y="771.0" width="150.0" height="118.0" rx="3" style="fill:#e9eef3;stroke:#4d5f71;stroke-width:1.2"/><line x1="115.0" y1="799.0" x2="265.0" y2="799.0" style="stroke:#4d5f71;stroke-width:1"/><text x="190.0" y="790.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">SOURCE</text><text x="125.0" y="815.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">source_id</text><text x="125.0" y="831.0" text-anchor="start" style="fill:#1b2733;font-size:12px">code</text><text x="125.0" y="847.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nature</text><text x="125.0" y="863.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nom</text><text x="125.0" y="879.0" text-anchor="start" style="fill:#1b2733;font-size:12px">priorite_cours</text><rect x="529.5" y="787.0" width="161.0" height="86.0" rx="3" style="fill:#dcebf7;stroke:#4d5f71;stroke-width:1.2"/><line x1="529.5" y1="815.0" x2="690.5" y2="815.0" style="stroke:#4d5f71;stroke-width:1"/><text x="610.0" y="806.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">ÉVÉNEMENT_TITRE</text><text x="539.5" y="831.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">date_effet</text><text x="539.5" y="847.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">type_evenement</text><text x="539.5" y="863.0" text-anchor="start" style="fill:#1b2733;font-size:12px">valeur</text><rect x="955.0" y="771.0" width="150.0" height="118.0" rx="3" style="fill:#fbeccb;stroke:#4d5f71;stroke-width:1.2"/><line x1="955.0" y1="799.0" x2="1105.0" y2="799.0" style="stroke:#4d5f71;stroke-width:1"/><text x="1030.0" y="790.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">SIGNAL</text><text x="965.0" y="815.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">signal_id</text><text x="965.0" y="831.0" text-anchor="start" style="fill:#1b2733;font-size:12px">date_signal</text><text x="965.0" y="847.0" text-anchor="start" style="fill:#1b2733;font-size:12px">direction</text><text x="965.0" y="863.0" text-anchor="start" style="fill:#1b2733;font-size:12px">probabilite</text><text x="965.0" y="879.0" text-anchor="start" style="fill:#1b2733;font-size:12px">explication</text><rect x="1370.0" y="771.0" width="150.0" height="118.0" rx="3" style="fill:#fbeccb;stroke:#4d5f71;stroke-width:1.2"/><line x1="1370.0" y1="799.0" x2="1520.0" y2="799.0" style="stroke:#4d5f71;stroke-width:1"/><text x="1445.0" y="790.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">TRADE_SIMULÉ</text><text x="1380.0" y="815.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">trade_id</text><text x="1380.0" y="831.0" text-anchor="start" style="fill:#1b2733;font-size:12px">date_entree</text><text x="1380.0" y="847.0" text-anchor="start" style="fill:#1b2733;font-size:12px">prix_entree</text><text x="1380.0" y="863.0" text-anchor="start" style="fill:#1b2733;font-size:12px">date_sortie</text><text x="1380.0" y="879.0" text-anchor="start" style="fill:#1b2733;font-size:12px">prix_sortie</text><rect x="535.0" y="941.0" width="150.0" height="198.0" rx="3" style="fill:#e8e4f2;stroke:#4d5f71;stroke-width:1.2"/><line x1="535.0" y1="969.0" x2="685.0" y2="969.0" style="stroke:#4d5f71;stroke-width:1"/><text x="610.0" y="960.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">EXÉCUTION</text><text x="545.0" y="985.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">execution_id</text><text x="545.0" y="1001.0" text-anchor="start" style="fill:#1b2733;font-size:12px">etape</text><text x="545.0" y="1017.0" text-anchor="start" style="fill:#1b2733;font-size:12px">debut</text><text x="545.0" y="1033.0" text-anchor="start" style="fill:#1b2733;font-size:12px">fin</text><text x="545.0" y="1049.0" text-anchor="start" style="fill:#1b2733;font-size:12px">statut</text><text x="545.0" y="1065.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nb_lus</text><text x="545.0" y="1081.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nb_rejetes</text><text x="545.0" y="1097.0" text-anchor="start" style="fill:#1b2733;font-size:12px">nb_ecrits</text><text x="545.0" y="1113.0" text-anchor="start" style="fill:#1b2733;font-size:12px">rejets</text><text x="545.0" y="1129.0" text-anchor="start" style="fill:#1b2733;font-size:12px">message</text><rect x="93.0" y="1175.0" width="193.9" height="150.0" rx="3" style="fill:#e9eef3;stroke:#4d5f71;stroke-width:1.2"/><line x1="93.0" y1="1203.0" x2="286.9" y2="1203.0" style="stroke:#4d5f71;stroke-width:1"/><text x="190.0" y="1194.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">INDICATEUR</text><text x="103.0" y="1219.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">indicateur_id</text><text x="103.0" y="1235.0" text-anchor="start" style="fill:#1b2733;font-size:12px">code</text><text x="103.0" y="1251.0" text-anchor="start" style="fill:#1b2733;font-size:12px">libelle</text><text x="103.0" y="1267.0" text-anchor="start" style="fill:#1b2733;font-size:12px">unite</text><text x="103.0" y="1283.0" text-anchor="start" style="fill:#1b2733;font-size:12px">frequence</text><text x="103.0" y="1299.0" text-anchor="start" style="fill:#1b2733;font-size:12px">zone</text><text x="103.0" y="1315.0" text-anchor="start" style="fill:#1b2733;font-size:12px">delai_publication_jours</text><rect x="535.0" y="1215.0" width="150.0" height="70.0" rx="3" style="fill:#dcebf7;stroke:#4d5f71;stroke-width:1.2"/><line x1="535.0" y1="1243.0" x2="685.0" y2="1243.0" style="stroke:#4d5f71;stroke-width:1"/><text x="610.0" y="1234.0" text-anchor="middle" style="fill:#1b2733;font-size:13px;font-weight:600">OBSERVATION</text><text x="545.0" y="1259.0" text-anchor="start" style="fill:#1b2733;font-size:12px;font-weight:600;text-decoration:underline">date_observation</text><text x="545.0" y="1275.0" text-anchor="start" style="fill:#1b2733;font-size:12px">valeur</text><ellipse cx="400" cy="285" rx="104" ry="44" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="400.0" y="273.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">APPARTENIR_À</text><text x="400.0" y="291.0" text-anchor="middle" style="fill:#1b2733;font-size:11px">premiere_observation</text><text x="400.0" y="306.0" text-anchor="middle" style="fill:#1b2733;font-size:11px">derniere_observation</text><ellipse cx="610" cy="285" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="610.0" y="289.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">CLASSER</text><ellipse cx="820" cy="285" rx="88.8" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="820.0" y="289.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">ÊTRE_COTÉ_DANS</text><ellipse cx="1235" cy="120" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="1235.0" y="124.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">CONCERNER</text><ellipse cx="400" cy="470" rx="73.2" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="400.0" y="474.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">AVOIR_COURS</text><ellipse cx="820" cy="470" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="820.0" y="474.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">RELEVER_DE</text><ellipse cx="1235" cy="470" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="1235.0" y="474.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">CIBLER</text><ellipse cx="190" cy="650" rx="73.2" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="190.0" y="654.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">PROVENIR_DE</text><ellipse cx="610" cy="650" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="610.0" y="654.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">SUBIR</text><ellipse cx="820" cy="650" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="820.0" y="654.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">VISER</text><ellipse cx="1235" cy="650" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="1235.0" y="654.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">PRODUIRE</text><ellipse cx="400" cy="830" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="400.0" y="834.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">ATTESTER</text><ellipse cx="1235" cy="830" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="1235.0" y="834.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">DÉCLENCHER</text><ellipse cx="190" cy="1040" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="190.0" y="1044.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">FOURNIR</text><ellipse cx="400" cy="1040" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="400.0" y="1044.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">TRACER</text><ellipse cx="400" cy="1250" rx="68" ry="25" style="fill:#ffffff;stroke:#4d5f71;stroke-width:1.2"/><text x="400.0" y="1254.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600">MESURER</text><text x="526.8" y="377.6" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="281.7" y="174.5" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="631.6" y="369.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,1</text><text x="631.6" y="189.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="693.2" y="377.6" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1</text><text x="928.2" y="182.5" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="1340.0" y="110.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1 (R)</text><text x="1135.0" y="110.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="295.0" y="460.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1 (R)</text><text x="505.0" y="460.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="715.0" y="460.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1</text><text x="925.0" y="460.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="1340.0" y="460.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,1</text><text x="1135.0" y="460.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="224.4" y="587.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1 (R)</text><text x="211.6" y="745.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="644.4" y="761.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1 (R)</text><text x="631.6" y="579.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="952.4" y="744.8" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1</text><text x="721.8" y="547.2" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="1105.5" y="744.7" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1</text><text x="1348.7" y="533.9" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="499.5" y="820.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1</text><text x="295.0" y="820.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="1340.0" y="820.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1</text><text x="1135.0" y="820.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,1</text><text x="211.6" y="1149.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1</text><text x="211.6" y="923.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="505.0" y="1030.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,1</text><text x="285.5" y="904.3" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="505.0" y="1240.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">1,1 (R)</text><text x="309.5" y="1240.0" text-anchor="middle" style="fill:#1b2733;font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round">0,n</text><text x="860.0" y="1075.0" text-anchor="start" style="fill:#1b2733;font-size:13px;font-weight:600">Lecture</text><text x="860.0" y="1097.0" text-anchor="start" style="fill:#1b2733;font-size:12px">0,n : une occurrence peut être liée à zéro ou plusieurs autres</text><text x="860.0" y="1116.0" text-anchor="start" style="fill:#1b2733;font-size:12px">1,1 : une occurrence est liée à exactement une autre</text><text x="860.0" y="1135.0" text-anchor="start" style="fill:#1b2733;font-size:12px">0,1 : une occurrence est liée à au plus une autre</text><text x="860.0" y="1154.0" text-anchor="start" style="fill:#1b2733;font-size:12px">(R) : identification relative, la clé inclut celle de l'entité liée</text><text x="860.0" y="1173.0" text-anchor="start" style="fill:#1b2733;font-size:12px">Souligné : identifiant</text><rect x="860" y="1199" width="16" height="16" rx="2" style="fill:#e9eef3;stroke:#4d5f71"/><text x="882.0" y="1212.0" text-anchor="start" style="fill:#1b2733;font-size:11px">Référentiel</text><rect x="1010" y="1199" width="16" height="16" rx="2" style="fill:#dcebf7;stroke:#4d5f71"/><text x="1032.0" y="1212.0" text-anchor="start" style="fill:#1b2733;font-size:11px">Données des sources</text><rect x="1160" y="1199" width="16" height="16" rx="2" style="fill:#fbeccb;stroke:#4d5f71"/><text x="1182.0" y="1212.0" text-anchor="start" style="fill:#1b2733;font-size:11px">Résultats du modèle</text><rect x="1310" y="1199" width="16" height="16" rx="2" style="fill:#e8e4f2;stroke:#4d5f71"/><text x="1332.0" y="1212.0" text-anchor="start" style="fill:#1b2733;font-size:11px">Journal</text></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 2.43.0 (0)
+ -->
+<!-- Title: MCD Pages: 1 -->
+<svg width="2094pt" height="1967pt"
+ viewBox="0.00 0.00 2093.79 1967.09" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:c2pa="http://c2pa.org/manifest">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 1963.09)">
+<title>MCD</title>
+<polygon fill="white" stroke="transparent" points="-4,4 -4,-1963.09 2089.79,-1963.09 2089.79,4 -4,4"/>
+<text text-anchor="middle" x="1042.89" y="-1939.09" font-family="Helvetica,sans-Serif" font-size="20.00">MCD (Merise) : 16 entités, 16 associations ; (calc) = propriété calculée</text>
+<!-- marche -->
+<g id="node1" class="node">
+<title>marche</title>
+<polygon fill="#e8f1fb" stroke="transparent" points="1008.97,-272.16 1008.97,-342.16 1082.97,-342.16 1082.97,-272.16 1008.97,-272.16"/>
+<polygon fill="#33475b" stroke="transparent" points="1009.97,-324.16 1009.97,-341.16 1081.97,-341.16 1081.97,-324.16 1009.97,-324.16"/>
+<text text-anchor="start" x="1021.97" y="-331.16" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">MARCHE</text>
+<text text-anchor="start" x="1012.97" y="-314.16" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">code_marche</text>
+<text text-anchor="start" x="1012.97" y="-296.16" font-family="Helvetica,sans-Serif" font-size="10.00">libelle</text>
+<text text-anchor="start" x="1012.97" y="-279.16" font-family="Helvetica,sans-Serif" font-size="10.00">description</text>
+<polygon fill="black" stroke="black" points="1008.97,-324.16 1008.97,-324.16 1082.97,-324.16 1082.97,-324.16 1008.97,-324.16"/>
+<polygon fill="none" stroke="black" points="1008.97,-272.16 1008.97,-342.16 1082.97,-342.16 1082.97,-272.16 1008.97,-272.16"/>
+</g>
+<!-- pays -->
+<g id="node2" class="node">
+<title>pays</title>
+<polygon fill="#e8f1fb" stroke="transparent" points="340.21,-619.86 340.21,-706.86 400.21,-706.86 400.21,-619.86 340.21,-619.86"/>
+<polygon fill="#33475b" stroke="transparent" points="341.21,-688.36 341.21,-705.36 399.21,-705.36 399.21,-688.36 341.21,-688.36"/>
+<text text-anchor="start" x="355.71" y="-695.36" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">PAYS</text>
+<text text-anchor="start" x="344.21" y="-678.36" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">code_pays</text>
+<text text-anchor="start" x="344.21" y="-660.36" font-family="Helvetica,sans-Serif" font-size="10.00">code_fips</text>
+<text text-anchor="start" x="344.21" y="-643.36" font-family="Helvetica,sans-Serif" font-size="10.00">nom</text>
+<text text-anchor="start" x="344.21" y="-626.36" font-family="Helvetica,sans-Serif" font-size="10.00">zone_euro</text>
+<polygon fill="black" stroke="black" points="340.21,-688.36 340.21,-688.36 400.21,-688.36 400.21,-688.36 340.21,-688.36"/>
+<polygon fill="none" stroke="black" points="340.21,-619.86 340.21,-706.86 400.21,-706.86 400.21,-619.86 340.21,-619.86"/>
+</g>
+<!-- place_cotation -->
+<g id="node3" class="node">
+<title>place_cotation</title>
+<polygon fill="#e8f1fb" stroke="transparent" points="639.54,-644.78 639.54,-731.78 744.54,-731.78 744.54,-644.78 639.54,-644.78"/>
+<polygon fill="#33475b" stroke="transparent" points="641.04,-713.28 641.04,-730.28 744.04,-730.28 744.04,-713.28 641.04,-713.28"/>
+<text text-anchor="start" x="644.04" y="-720.28" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">PLACE_COTATION</text>
+<text text-anchor="start" x="644.04" y="-703.28" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">code_place</text>
+<text text-anchor="start" x="644.04" y="-685.28" font-family="Helvetica,sans-Serif" font-size="10.00">nom</text>
+<text text-anchor="start" x="644.04" y="-668.28" font-family="Helvetica,sans-Serif" font-size="10.00">devise</text>
+<text text-anchor="start" x="644.04" y="-651.28" font-family="Helvetica,sans-Serif" font-size="10.00">fuseau_horaire</text>
+<polygon fill="black" stroke="black" points="640.04,-713.28 640.04,-713.28 745.04,-713.28 745.04,-713.28 640.04,-713.28"/>
+<polygon fill="none" stroke="black" points="639.54,-644.78 639.54,-731.78 744.54,-731.78 744.54,-644.78 639.54,-644.78"/>
+</g>
+<!-- secteur -->
+<g id="node4" class="node">
+<title>secteur</title>
+<polygon fill="#e8f1fb" stroke="transparent" points="860.29,-878.65 860.29,-948.65 933.29,-948.65 933.29,-878.65 860.29,-878.65"/>
+<polygon fill="#33475b" stroke="transparent" points="861.79,-930.65 861.79,-947.65 932.79,-947.65 932.79,-930.65 861.79,-930.65"/>
+<text text-anchor="start" x="871.29" y="-937.65" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">SECTEUR</text>
+<text text-anchor="start" x="864.79" y="-920.65" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">code_secteur</text>
+<text text-anchor="start" x="864.79" y="-902.65" font-family="Helvetica,sans-Serif" font-size="10.00">libelle_gics</text>
+<text text-anchor="start" x="864.79" y="-885.65" font-family="Helvetica,sans-Serif" font-size="10.00">libelle_fr</text>
+<polygon fill="black" stroke="black" points="860.79,-930.65 860.79,-930.65 933.79,-930.65 933.79,-930.65 860.79,-930.65"/>
+<polygon fill="none" stroke="black" points="860.29,-878.65 860.29,-948.65 933.29,-948.65 933.29,-878.65 860.29,-878.65"/>
+</g>
+<!-- indice -->
+<g id="node5" class="node">
+<title>indice</title>
+<polygon fill="#e8f1fb" stroke="transparent" points="788.96,-401.88 788.96,-471.88 862.96,-471.88 862.96,-401.88 788.96,-401.88"/>
+<polygon fill="#33475b" stroke="transparent" points="789.96,-453.88 789.96,-470.88 861.96,-470.88 861.96,-453.88 789.96,-453.88"/>
+<text text-anchor="start" x="806.46" y="-460.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">INDICE</text>
+<text text-anchor="start" x="792.96" y="-443.88" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">code_indice</text>
+<text text-anchor="start" x="792.96" y="-425.88" font-family="Helvetica,sans-Serif" font-size="10.00">nom</text>
+<text text-anchor="start" x="792.96" y="-408.88" font-family="Helvetica,sans-Serif" font-size="10.00">url_wikipedia</text>
+<polygon fill="black" stroke="black" points="788.96,-453.88 788.96,-453.88 862.96,-453.88 862.96,-453.88 788.96,-453.88"/>
+<polygon fill="none" stroke="black" points="788.96,-401.88 788.96,-471.88 862.96,-471.88 862.96,-401.88 788.96,-401.88"/>
+</g>
+<!-- source_donnees -->
+<g id="node6" class="node">
+<title>source_donnees</title>
+<polygon fill="#e8f1fb" stroke="transparent" points="1359.73,-1198.66 1359.73,-1319.66 1473.73,-1319.66 1473.73,-1198.66 1359.73,-1198.66"/>
+<polygon fill="#33475b" stroke="transparent" points="1360.73,-1301.16 1360.73,-1318.16 1472.73,-1318.16 1472.73,-1301.16 1360.73,-1301.16"/>
+<text text-anchor="start" x="1363.73" y="-1308.16" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">SOURCE_DONNEES</text>
+<text text-anchor="start" x="1363.73" y="-1291.16" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">code_source</text>
+<text text-anchor="start" x="1363.73" y="-1273.16" font-family="Helvetica,sans-Serif" font-size="10.00">nom</text>
+<text text-anchor="start" x="1363.73" y="-1256.16" font-family="Helvetica,sans-Serif" font-size="10.00">nature</text>
+<text text-anchor="start" x="1363.73" y="-1239.16" font-family="Helvetica,sans-Serif" font-size="10.00">url</text>
+<text text-anchor="start" x="1363.73" y="-1222.16" font-family="Helvetica,sans-Serif" font-size="10.00">licence</text>
+<text text-anchor="start" x="1363.73" y="-1205.16" font-family="Helvetica,sans-Serif" font-size="10.00">priorite_cours</text>
+<polygon fill="black" stroke="black" points="1359.73,-1301.16 1359.73,-1301.16 1473.73,-1301.16 1473.73,-1301.16 1359.73,-1301.16"/>
+<polygon fill="none" stroke="black" points="1359.73,-1198.66 1359.73,-1319.66 1473.73,-1319.66 1473.73,-1198.66 1359.73,-1198.66"/>
+</g>
+<!-- motif_rejet -->
+<g id="node7" class="node">
+<title>motif_rejet</title>
+<polygon fill="#e8f1fb" stroke="transparent" points="2004.79,-1392.6 2004.79,-1445.6 2085.79,-1445.6 2085.79,-1392.6 2004.79,-1392.6"/>
+<polygon fill="#33475b" stroke="transparent" points="2006.29,-1427.1 2006.29,-1444.1 2085.29,-1444.1 2085.29,-1427.1 2006.29,-1427.1"/>
+<text text-anchor="start" x="2009.29" y="-1434.1" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">MOTIF_REJET</text>
+<text text-anchor="start" x="2009.29" y="-1417.1" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">code_motif</text>
+<text text-anchor="start" x="2009.29" y="-1399.1" font-family="Helvetica,sans-Serif" font-size="10.00">libelle</text>
+<polygon fill="black" stroke="black" points="2005.29,-1427.1 2005.29,-1427.1 2086.29,-1427.1 2086.29,-1427.1 2005.29,-1427.1"/>
+<polygon fill="none" stroke="black" points="2004.79,-1392.6 2004.79,-1445.6 2085.79,-1445.6 2085.79,-1392.6 2004.79,-1392.6"/>
+</g>
+<!-- actif -->
+<g id="node8" class="node">
+<title>actif</title>
+<polygon fill="#eaf6ea" stroke="transparent" points="1033.58,-598.83 1033.58,-702.83 1099.58,-702.83 1099.58,-598.83 1033.58,-598.83"/>
+<polygon fill="#33475b" stroke="transparent" points="1034.58,-684.83 1034.58,-701.83 1098.58,-701.83 1098.58,-684.83 1034.58,-684.83"/>
+<text text-anchor="start" x="1050.08" y="-691.83" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">ACTIF</text>
+<text text-anchor="start" x="1037.58" y="-674.83" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">id_actif</text>
+<text text-anchor="start" x="1037.58" y="-656.83" font-family="Helvetica,sans-Serif" font-size="10.00">symbole</text>
+<text text-anchor="start" x="1037.58" y="-640.83" font-family="Helvetica,sans-Serif" font-style="italic" font-size="10.00">ticker (calc)</text>
+<text text-anchor="start" x="1037.58" y="-622.83" font-family="Helvetica,sans-Serif" font-size="10.00">nom</text>
+<text text-anchor="start" x="1037.58" y="-605.83" font-family="Helvetica,sans-Serif" font-size="10.00">type_actif</text>
+<polygon fill="black" stroke="black" points="1033.58,-684.83 1033.58,-684.83 1099.58,-684.83 1099.58,-684.83 1033.58,-684.83"/>
+<polygon fill="none" stroke="black" points="1033.58,-598.83 1033.58,-702.83 1099.58,-702.83 1099.58,-598.83 1033.58,-598.83"/>
+</g>
+<!-- cours_quotidien -->
+<g id="node9" class="node">
+<title>cours_quotidien</title>
+<polygon fill="#eaf6ea" stroke="transparent" points="1200.5,-877.64 1200.5,-1032.64 1315.5,-1032.64 1315.5,-877.64 1200.5,-877.64"/>
+<polygon fill="#33475b" stroke="transparent" points="1202,-1014.14 1202,-1031.14 1315,-1031.14 1315,-1014.14 1202,-1014.14"/>
+<text text-anchor="start" x="1205" y="-1021.14" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">COURS_QUOTIDIEN</text>
+<text text-anchor="start" x="1205" y="-1004.14" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">id_cours</text>
+<text text-anchor="start" x="1205" y="-986.14" font-family="Helvetica,sans-Serif" font-size="10.00">jour</text>
+<text text-anchor="start" x="1205" y="-969.14" font-family="Helvetica,sans-Serif" font-size="10.00">ouverture</text>
+<text text-anchor="start" x="1205" y="-952.14" font-family="Helvetica,sans-Serif" font-size="10.00">plus_haut</text>
+<text text-anchor="start" x="1205" y="-935.14" font-family="Helvetica,sans-Serif" font-size="10.00">plus_bas</text>
+<text text-anchor="start" x="1205" y="-918.14" font-family="Helvetica,sans-Serif" font-size="10.00">cloture</text>
+<text text-anchor="start" x="1205" y="-901.14" font-family="Helvetica,sans-Serif" font-size="10.00">cloture_ajustee</text>
+<text text-anchor="start" x="1205" y="-884.14" font-family="Helvetica,sans-Serif" font-size="10.00">volume</text>
+<polygon fill="black" stroke="black" points="1201,-1014.14 1201,-1014.14 1316,-1014.14 1316,-1014.14 1201,-1014.14"/>
+<polygon fill="none" stroke="black" points="1200.5,-877.64 1200.5,-1032.64 1315.5,-1032.64 1315.5,-877.64 1200.5,-877.64"/>
+</g>
+<!-- indicateur -->
+<g id="node10" class="node">
+<title>indicateur</title>
+<polygon fill="#eaf6ea" stroke="transparent" points="1238.4,-1507.32 1238.4,-1645.32 1359.4,-1645.32 1359.4,-1507.32 1238.4,-1507.32"/>
+<polygon fill="#33475b" stroke="transparent" points="1239.9,-1627.32 1239.9,-1644.32 1358.9,-1644.32 1358.9,-1627.32 1239.9,-1627.32"/>
+<text text-anchor="start" x="1265.4" y="-1634.32" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">INDICATEUR</text>
+<text text-anchor="start" x="1242.9" y="-1617.32" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">code_indicateur</text>
+<text text-anchor="start" x="1242.9" y="-1599.32" font-family="Helvetica,sans-Serif" font-size="10.00">libelle</text>
+<text text-anchor="start" x="1242.9" y="-1582.32" font-family="Helvetica,sans-Serif" font-size="10.00">unite</text>
+<text text-anchor="start" x="1242.9" y="-1565.32" font-family="Helvetica,sans-Serif" font-size="10.00">frequence</text>
+<text text-anchor="start" x="1242.9" y="-1548.32" font-family="Helvetica,sans-Serif" font-size="10.00">perimetre</text>
+<text text-anchor="start" x="1242.9" y="-1531.32" font-family="Helvetica,sans-Serif" font-size="10.00">code_serie</text>
+<text text-anchor="start" x="1242.9" y="-1514.32" font-family="Helvetica,sans-Serif" font-size="10.00">delai_publication_jours</text>
+<polygon fill="black" stroke="black" points="1238.9,-1627.32 1238.9,-1627.32 1359.9,-1627.32 1359.9,-1627.32 1238.9,-1627.32"/>
+<polygon fill="none" stroke="black" points="1238.4,-1507.32 1238.4,-1645.32 1359.4,-1645.32 1359.4,-1507.32 1238.4,-1507.32"/>
+</g>
+<!-- observation_indicateur -->
+<g id="node11" class="node">
+<title>observation_indicateur</title>
+<polygon fill="#eaf6ea" stroke="transparent" points="1176.94,-1842.09 1176.94,-1929.09 1335.94,-1929.09 1335.94,-1842.09 1176.94,-1842.09"/>
+<polygon fill="#33475b" stroke="transparent" points="1178.44,-1910.59 1178.44,-1927.59 1335.44,-1927.59 1335.44,-1910.59 1178.44,-1910.59"/>
+<text text-anchor="start" x="1181.44" y="-1917.59" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">OBSERVATION_INDICATEUR</text>
+<text text-anchor="start" x="1181.44" y="-1900.59" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">id_observation</text>
+<text text-anchor="start" x="1181.44" y="-1882.59" font-family="Helvetica,sans-Serif" font-size="10.00">date_observation</text>
+<text text-anchor="start" x="1181.44" y="-1865.59" font-family="Helvetica,sans-Serif" font-size="10.00">valeur</text>
+<text text-anchor="start" x="1181.44" y="-1849.59" font-family="Helvetica,sans-Serif" font-style="italic" font-size="10.00">date_disponibilite (calc)</text>
+<polygon fill="black" stroke="black" points="1177.44,-1910.59 1177.44,-1910.59 1336.44,-1910.59 1336.44,-1910.59 1177.44,-1910.59"/>
+<polygon fill="none" stroke="black" points="1176.94,-1842.09 1176.94,-1929.09 1335.94,-1929.09 1335.94,-1842.09 1176.94,-1842.09"/>
+</g>
+<!-- sentiment_quotidien -->
+<g id="node12" class="node">
+<title>sentiment_quotidien</title>
+<polygon fill="#eaf6ea" stroke="transparent" points="0,-537.29 0,-658.29 141,-658.29 141,-537.29 0,-537.29"/>
+<polygon fill="#33475b" stroke="transparent" points="1.5,-639.79 1.5,-656.79 140.5,-656.79 140.5,-639.79 1.5,-639.79"/>
+<text text-anchor="start" x="4.5" y="-646.79" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">SENTIMENT_QUOTIDIEN</text>
+<text text-anchor="start" x="4.5" y="-629.79" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">id_sentiment</text>
+<text text-anchor="start" x="4.5" y="-611.79" font-family="Helvetica,sans-Serif" font-size="10.00">jour</text>
+<text text-anchor="start" x="4.5" y="-594.79" font-family="Helvetica,sans-Serif" font-size="10.00">nb_evenements</text>
+<text text-anchor="start" x="4.5" y="-577.79" font-family="Helvetica,sans-Serif" font-size="10.00">nb_mentions</text>
+<text text-anchor="start" x="4.5" y="-560.79" font-family="Helvetica,sans-Serif" font-size="10.00">ton_moyen</text>
+<text text-anchor="start" x="4.5" y="-543.79" font-family="Helvetica,sans-Serif" font-size="10.00">goldstein_moyen</text>
+<polygon fill="black" stroke="black" points="0.5,-639.79 0.5,-639.79 141.5,-639.79 141.5,-639.79 0.5,-639.79"/>
+<polygon fill="none" stroke="black" points="0,-537.29 0,-658.29 141,-658.29 141,-537.29 0,-537.29"/>
+</g>
+<!-- execution_chargement -->
+<g id="node13" class="node">
+<title>execution_chargement</title>
+<polygon fill="#fff4e0" stroke="transparent" points="1671.1,-1226.39 1671.1,-1415.39 1826.1,-1415.39 1826.1,-1226.39 1671.1,-1226.39"/>
+<polygon fill="#33475b" stroke="transparent" points="1672.6,-1396.89 1672.6,-1413.89 1825.6,-1413.89 1825.6,-1396.89 1672.6,-1396.89"/>
+<text text-anchor="start" x="1675.6" y="-1403.89" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">EXECUTION_CHARGEMENT</text>
+<text text-anchor="start" x="1675.6" y="-1386.89" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">id_execution</text>
+<text text-anchor="start" x="1675.6" y="-1368.89" font-family="Helvetica,sans-Serif" font-size="10.00">etape</text>
+<text text-anchor="start" x="1675.6" y="-1351.89" font-family="Helvetica,sans-Serif" font-size="10.00">fichier_brut</text>
+<text text-anchor="start" x="1675.6" y="-1334.89" font-family="Helvetica,sans-Serif" font-size="10.00">debut</text>
+<text text-anchor="start" x="1675.6" y="-1317.89" font-family="Helvetica,sans-Serif" font-size="10.00">fin</text>
+<text text-anchor="start" x="1675.6" y="-1300.89" font-family="Helvetica,sans-Serif" font-size="10.00">statut</text>
+<text text-anchor="start" x="1675.6" y="-1283.89" font-family="Helvetica,sans-Serif" font-size="10.00">lignes_lues</text>
+<text text-anchor="start" x="1675.6" y="-1266.89" font-family="Helvetica,sans-Serif" font-size="10.00">lignes_ecrites</text>
+<text text-anchor="start" x="1675.6" y="-1249.89" font-family="Helvetica,sans-Serif" font-size="10.00">lignes_deja_presentes</text>
+<text text-anchor="start" x="1675.6" y="-1232.89" font-family="Helvetica,sans-Serif" font-size="10.00">message</text>
+<polygon fill="black" stroke="black" points="1671.6,-1396.89 1671.6,-1396.89 1826.6,-1396.89 1826.6,-1396.89 1671.6,-1396.89"/>
+<polygon fill="none" stroke="black" points="1671.1,-1226.39 1671.1,-1415.39 1826.1,-1415.39 1826.1,-1226.39 1671.1,-1226.39"/>
+</g>
+<!-- modele -->
+<g id="node14" class="node">
+<title>modele</title>
+<polygon fill="#f3eaf8" stroke="transparent" points="1193.46,0 1193.46,-172 1304.46,-172 1304.46,0 1193.46,0"/>
+<polygon fill="#33475b" stroke="transparent" points="1194.96,-154 1194.96,-171 1303.96,-171 1303.96,-154 1194.96,-154"/>
+<text text-anchor="start" x="1226.46" y="-161" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">MODELE</text>
+<text text-anchor="start" x="1197.96" y="-144" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">id_modele</text>
+<text text-anchor="start" x="1197.96" y="-126" font-family="Helvetica,sans-Serif" font-size="10.00">nom</text>
+<text text-anchor="start" x="1197.96" y="-109" font-family="Helvetica,sans-Serif" font-size="10.00">version</text>
+<text text-anchor="start" x="1197.96" y="-92" font-family="Helvetica,sans-Serif" font-size="10.00">algorithme</text>
+<text text-anchor="start" x="1197.96" y="-75" font-family="Helvetica,sans-Serif" font-size="10.00">date_entrainement</text>
+<text text-anchor="start" x="1197.96" y="-58" font-family="Helvetica,sans-Serif" font-size="10.00">debut_apprentissage</text>
+<text text-anchor="start" x="1197.96" y="-41" font-family="Helvetica,sans-Serif" font-size="10.00">fin_apprentissage</text>
+<text text-anchor="start" x="1197.96" y="-24" font-family="Helvetica,sans-Serif" font-size="10.00">hyperparametres</text>
+<text text-anchor="start" x="1197.96" y="-7" font-family="Helvetica,sans-Serif" font-size="10.00">metriques</text>
+<polygon fill="black" stroke="black" points="1193.96,-154 1193.96,-154 1304.96,-154 1304.96,-154 1193.96,-154"/>
+<polygon fill="none" stroke="black" points="1193.46,0 1193.46,-172 1304.46,-172 1304.46,0 1193.46,0"/>
+</g>
+<!-- signal -->
+<g id="node15" class="node">
+<title>signal</title>
+<polygon fill="#f3eaf8" stroke="transparent" points="1284.89,-341.38 1284.89,-479.38 1389.89,-479.38 1389.89,-341.38 1284.89,-341.38"/>
+<polygon fill="#33475b" stroke="transparent" points="1286.39,-461.38 1286.39,-478.38 1389.39,-478.38 1389.39,-461.38 1286.39,-461.38"/>
+<text text-anchor="start" x="1316.89" y="-468.38" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">SIGNAL</text>
+<text text-anchor="start" x="1289.39" y="-451.38" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">id_signal</text>
+<text text-anchor="start" x="1289.39" y="-433.38" font-family="Helvetica,sans-Serif" font-size="10.00">jour</text>
+<text text-anchor="start" x="1289.39" y="-416.38" font-family="Helvetica,sans-Serif" font-size="10.00">decision</text>
+<text text-anchor="start" x="1289.39" y="-399.38" font-family="Helvetica,sans-Serif" font-size="10.00">probabilite_hausse</text>
+<text text-anchor="start" x="1289.39" y="-382.38" font-family="Helvetica,sans-Serif" font-size="10.00">explication</text>
+<text text-anchor="start" x="1289.39" y="-365.38" font-family="Helvetica,sans-Serif" font-size="10.00">resume_explication</text>
+<text text-anchor="start" x="1289.39" y="-348.38" font-family="Helvetica,sans-Serif" font-size="10.00">cree_le</text>
+<polygon fill="black" stroke="black" points="1285.39,-461.38 1285.39,-461.38 1390.39,-461.38 1390.39,-461.38 1285.39,-461.38"/>
+<polygon fill="none" stroke="black" points="1284.89,-341.38 1284.89,-479.38 1389.89,-479.38 1389.89,-341.38 1284.89,-341.38"/>
+</g>
+<!-- trade_simule -->
+<g id="node16" class="node">
+<title>trade_simule</title>
+<polygon fill="#f3eaf8" stroke="transparent" points="1592.67,-201.22 1592.67,-373.22 1685.67,-373.22 1685.67,-201.22 1592.67,-201.22"/>
+<polygon fill="#33475b" stroke="transparent" points="1594.17,-355.22 1594.17,-372.22 1685.17,-372.22 1685.17,-355.22 1594.17,-355.22"/>
+<text text-anchor="start" x="1597.17" y="-362.22" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00" fill="white">TRADE_SIMULE</text>
+<text text-anchor="start" x="1597.17" y="-345.22" font-family="Helvetica,sans-Serif" text-decoration="underline" font-size="10.00">id_trade</text>
+<text text-anchor="start" x="1597.17" y="-327.22" font-family="Helvetica,sans-Serif" font-size="10.00">sens</text>
+<text text-anchor="start" x="1597.17" y="-310.22" font-family="Helvetica,sans-Serif" font-size="10.00">date_entree</text>
+<text text-anchor="start" x="1597.17" y="-293.22" font-family="Helvetica,sans-Serif" font-size="10.00">prix_entree</text>
+<text text-anchor="start" x="1597.17" y="-276.22" font-family="Helvetica,sans-Serif" font-size="10.00">quantite</text>
+<text text-anchor="start" x="1597.17" y="-259.22" font-family="Helvetica,sans-Serif" font-size="10.00">date_sortie</text>
+<text text-anchor="start" x="1597.17" y="-242.22" font-family="Helvetica,sans-Serif" font-size="10.00">prix_sortie</text>
+<text text-anchor="start" x="1597.17" y="-225.22" font-family="Helvetica,sans-Serif" font-size="10.00">frais</text>
+<text text-anchor="start" x="1597.17" y="-209.22" font-family="Helvetica,sans-Serif" font-style="italic" font-size="10.00">rendement (calc)</text>
+<polygon fill="black" stroke="black" points="1593.17,-355.22 1593.17,-355.22 1686.17,-355.22 1686.17,-355.22 1593.17,-355.22"/>
+<polygon fill="none" stroke="black" points="1592.67,-201.22 1592.67,-373.22 1685.67,-373.22 1685.67,-201.22 1592.67,-201.22"/>
+</g>
+<!-- a0 -->
+<g id="node17" class="node">
+<title>a0</title>
+<ellipse fill="#ffffff" stroke="black" cx="1068.31" cy="-484.56" rx="47.86" ry="18"/>
+<text text-anchor="start" x="1035.81" y="-483.06" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">RATTACHER</text>
+</g>
+<!-- a0&#45;&#45;marche -->
+<g id="edge2" class="edge">
+<title>a0&#45;&#45;marche</title>
+<path fill="none" stroke="black" d="M1066.04,-466.58C1062.38,-437.51 1055.1,-379.69 1050.39,-342.25"/>
+<text text-anchor="middle" x="1045.5" y="-360.91" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a0&#45;&#45;actif -->
+<g id="edge1" class="edge">
+<title>a0&#45;&#45;actif</title>
+<path fill="none" stroke="black" d="M1068.12,-502.67C1067.88,-525.57 1067.46,-565.95 1067.12,-598.78"/>
+<text text-anchor="middle" x="1074.86" y="-575.39" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+<!-- a1 -->
+<g id="node18" class="node">
+<title>a1</title>
+<ellipse fill="#ffffff" stroke="black" cx="870.62" cy="-680.63" rx="31.4" ry="18"/>
+<text text-anchor="start" x="852.12" y="-679.13" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">COTER</text>
+</g>
+<!-- a1&#45;&#45;place_cotation -->
+<g id="edge4" class="edge">
+<title>a1&#45;&#45;place_cotation</title>
+<path fill="none" stroke="black" d="M839.11,-681.98C812.97,-683.1 775.26,-684.72 744.57,-686.03"/>
+<text text-anchor="middle" x="765.55" y="-689.86" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a1&#45;&#45;actif -->
+<g id="edge3" class="edge">
+<title>a1&#45;&#45;actif</title>
+<path fill="none" stroke="black" d="M900.81,-676.04C936.67,-670.59 996.29,-661.52 1033.41,-655.88"/>
+<text text-anchor="middle" x="1011.84" y="-648.75" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+<!-- a2 -->
+<g id="node19" class="node">
+<title>a2</title>
+<ellipse fill="#ffffff" stroke="black" cx="527.39" cy="-682.34" rx="33.61" ry="18"/>
+<text text-anchor="start" x="506.89" y="-680.84" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">SITUER</text>
+</g>
+<!-- a2&#45;&#45;pays -->
+<g id="edge6" class="edge">
+<title>a2&#45;&#45;pays</title>
+<path fill="none" stroke="black" d="M494.44,-678.36C466.71,-675.01 427.39,-670.26 400.46,-667.01"/>
+<text text-anchor="middle" x="420.08" y="-674.16" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a2&#45;&#45;place_cotation -->
+<g id="edge5" class="edge">
+<title>a2&#45;&#45;place_cotation</title>
+<path fill="none" stroke="black" d="M561.1,-683.56C583.59,-684.37 613.61,-685.45 639.24,-686.37"/>
+<text text-anchor="middle" x="618.85" y="-675.31" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+<!-- a3 -->
+<g id="node20" class="node">
+<title>a3</title>
+<ellipse fill="#ffffff" stroke="black" cx="1001.38" cy="-783.7" rx="38.7" ry="18"/>
+<text text-anchor="start" x="976.38" y="-782.2" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">CLASSER</text>
+</g>
+<!-- a3&#45;&#45;secteur -->
+<g id="edge8" class="edge">
+<title>a3&#45;&#45;secteur</title>
+<path fill="none" stroke="black" d="M987.71,-800.69C971.87,-820.36 945.36,-853.31 925.04,-878.55"/>
+<text text-anchor="middle" x="943.86" y="-864.37" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a3&#45;&#45;actif -->
+<g id="edge7" class="edge">
+<title>a3&#45;&#45;actif</title>
+<path fill="none" stroke="black" d="M1010.04,-766.06C1017.94,-749.96 1030.01,-725.35 1040.98,-703"/>
+<text text-anchor="middle" x="1025.12" y="-715.45" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,1</text>
+</g>
+<!-- a4 -->
+<g id="node21" class="node">
+<title>a4</title>
+<ellipse fill="#ffffff" stroke="black" cx="948.76" cy="-558.15" rx="60.62" ry="25.41"/>
+<text text-anchor="start" x="913.76" y="-565.15" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">APPARTENIR</text>
+<text text-anchor="start" x="922.76" y="-555.95" font-family="Helvetica,sans-Serif" font-size="9.00">date_debut</text>
+<text text-anchor="start" x="930.26" y="-546.95" font-family="Helvetica,sans-Serif" font-size="9.00">date_fin</text>
+</g>
+<!-- a4&#45;&#45;indice -->
+<g id="edge10" class="edge">
+<title>a4&#45;&#45;indice</title>
+<path fill="none" stroke="black" d="M924.79,-534.48C906.78,-516.69 881.83,-492.05 861.5,-471.98"/>
+<text text-anchor="middle" x="870.92" y="-489.06" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,n</text>
+</g>
+<!-- a4&#45;&#45;actif -->
+<g id="edge9" class="edge">
+<title>a4&#45;&#45;actif</title>
+<path fill="none" stroke="black" d="M977.58,-580.82C994.48,-594.11 1015.89,-610.95 1033.47,-624.79"/>
+<text text-anchor="middle" x="1021.88" y="-603.29" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a5 -->
+<g id="node22" class="node">
+<title>a5</title>
+<ellipse fill="#ffffff" stroke="black" cx="1177.1" cy="-800.36" rx="50.07" ry="18"/>
+<text text-anchor="start" x="1142.6" y="-798.86" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">CONCERNER</text>
+</g>
+<!-- a5&#45;&#45;actif -->
+<g id="edge12" class="edge">
+<title>a5&#45;&#45;actif</title>
+<path fill="none" stroke="black" d="M1164.2,-782.92C1148.49,-761.65 1121.35,-724.93 1099.67,-695.6"/>
+<text text-anchor="middle" x="1105.9" y="-713.9" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a5&#45;&#45;cours_quotidien -->
+<g id="edge11" class="edge">
+<title>a5&#45;&#45;cours_quotidien</title>
+<path fill="none" stroke="black" d="M1186.38,-818.12C1194.14,-832.96 1205.78,-855.24 1217.44,-877.55"/>
+<text text-anchor="middle" x="1214.53" y="-852.94" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+<!-- a6 -->
+<g id="node23" class="node">
+<title>a6</title>
+<ellipse fill="#ffffff" stroke="black" cx="1333.73" cy="-1106.44" rx="43.62" ry="18"/>
+<text text-anchor="start" x="1304.73" y="-1104.94" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">PROVENIR</text>
+</g>
+<!-- a6&#45;&#45;source_donnees -->
+<g id="edge14" class="edge">
+<title>a6&#45;&#45;source_donnees</title>
+<path fill="none" stroke="black" d="M1343.41,-1124.26C1353.33,-1142.51 1369.32,-1171.92 1383.83,-1198.63"/>
+<text text-anchor="middle" x="1380.57" y="-1174.07" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a6&#45;&#45;cours_quotidien -->
+<g id="edge13" class="edge">
+<title>a6&#45;&#45;cours_quotidien</title>
+<path fill="none" stroke="black" d="M1324.89,-1088.79C1317.83,-1074.68 1307.4,-1053.84 1296.87,-1032.8"/>
+<text text-anchor="middle" x="1299.39" y="-1051.85" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+<!-- a7 -->
+<g id="node24" class="node">
+<title>a7</title>
+<ellipse fill="#ffffff" stroke="black" cx="1344.53" cy="-1418.59" rx="39.38" ry="18"/>
+<text text-anchor="start" x="1319.03" y="-1417.09" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">FOURNIR</text>
+</g>
+<!-- a7&#45;&#45;source_donnees -->
+<g id="edge16" class="edge">
+<title>a7&#45;&#45;source_donnees</title>
+<path fill="none" stroke="black" d="M1352.53,-1400.92C1361.38,-1381.38 1376.12,-1348.83 1389.25,-1319.84"/>
+<text text-anchor="middle" x="1373.87" y="-1332.77" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a7&#45;&#45;indicateur -->
+<g id="edge15" class="edge">
+<title>a7&#45;&#45;indicateur</title>
+<path fill="none" stroke="black" d="M1339.29,-1436.69C1334.28,-1454 1326.41,-1481.24 1318.93,-1507.07"/>
+<text text-anchor="middle" x="1331.9" y="-1486.5" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+<!-- a8 -->
+<g id="node25" class="node">
+<title>a8</title>
+<ellipse fill="#ffffff" stroke="black" cx="1267.73" cy="-1731.61" rx="41.59" ry="18"/>
+<text text-anchor="start" x="1240.23" y="-1730.11" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">MESURER</text>
+</g>
+<!-- a8&#45;&#45;indicateur -->
+<g id="edge18" class="edge">
+<title>a8&#45;&#45;indicateur</title>
+<path fill="none" stroke="black" d="M1271.37,-1713.49C1274.74,-1696.69 1279.98,-1670.59 1284.98,-1645.65"/>
+<text text-anchor="middle" x="1273.54" y="-1661.64" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a8&#45;&#45;observation_indicateur -->
+<g id="edge17" class="edge">
+<title>a8&#45;&#45;observation_indicateur</title>
+<path fill="none" stroke="black" d="M1266.39,-1749.88C1264.74,-1772.42 1261.87,-1811.51 1259.64,-1841.96"/>
+<text text-anchor="middle" x="1268.66" y="-1819.09" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+<!-- a9 -->
+<g id="node26" class="node">
+<title>a9</title>
+<ellipse fill="#ffffff" stroke="black" cx="218.89" cy="-631.09" rx="38.03" ry="18"/>
+<text text-anchor="start" x="194.39" y="-629.59" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">DÉCRIRE</text>
+</g>
+<!-- a9&#45;&#45;pays -->
+<g id="edge20" class="edge">
+<title>a9&#45;&#45;pays</title>
+<path fill="none" stroke="black" d="M253.98,-638.58C280,-644.12 315.11,-651.61 339.91,-656.9"/>
+<text text-anchor="middle" x="321.26" y="-642.43" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a9&#45;&#45;sentiment_quotidien -->
+<g id="edge19" class="edge">
+<title>a9&#45;&#45;sentiment_quotidien</title>
+<path fill="none" stroke="black" d="M184.1,-623.29C171.25,-620.4 156.18,-617.02 141.29,-613.68"/>
+<text text-anchor="middle" x="159.81" y="-622.75" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+<!-- a10 -->
+<g id="node27" class="node">
+<title>a10</title>
+<ellipse fill="#ffffff" stroke="black" cx="1590.06" cy="-1279.38" rx="35.14" ry="18"/>
+<text text-anchor="start" x="1568.06" y="-1277.88" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">TRACER</text>
+</g>
+<!-- a10&#45;&#45;source_donnees -->
+<g id="edge22" class="edge">
+<title>a10&#45;&#45;source_donnees</title>
+<path fill="none" stroke="black" d="M1555.4,-1275.34C1532.09,-1272.62 1500.8,-1268.97 1473.85,-1265.82"/>
+<text text-anchor="middle" x="1493.51" y="-1272.89" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a10&#45;&#45;execution_chargement -->
+<g id="edge21" class="edge">
+<title>a10&#45;&#45;execution_chargement</title>
+<path fill="none" stroke="black" d="M1621.76,-1287.68C1636.04,-1291.42 1653.59,-1296.02 1671.02,-1300.58"/>
+<text text-anchor="middle" x="1652.93" y="-1285.27" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,1</text>
+</g>
+<!-- a11 -->
+<g id="node28" class="node">
+<title>a11</title>
+<ellipse fill="#ffffff" stroke="black" cx="1898.62" cy="-1371.15" rx="43.68" ry="19.18"/>
+<text text-anchor="start" x="1875.62" y="-1373.65" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">REJETER</text>
+<text text-anchor="start" x="1877.12" y="-1364.45" font-family="Helvetica,sans-Serif" font-size="9.00">nb_lignes</text>
+</g>
+<!-- a11&#45;&#45;motif_rejet -->
+<g id="edge24" class="edge">
+<title>a11&#45;&#45;motif_rejet</title>
+<path fill="none" stroke="black" d="M1933.75,-1382.64C1955.11,-1389.62 1982.46,-1398.56 2004.73,-1405.84"/>
+<text text-anchor="middle" x="1987.42" y="-1389.46" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a11&#45;&#45;execution_chargement -->
+<g id="edge23" class="edge">
+<title>a11&#45;&#45;execution_chargement</title>
+<path fill="none" stroke="black" d="M1863.83,-1359.49C1852.49,-1355.7 1839.41,-1351.31 1826.22,-1346.9"/>
+<text text-anchor="middle" x="1843.43" y="-1357.8" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a12 -->
+<g id="node29" class="node">
+<title>a12</title>
+<ellipse fill="#ffffff" stroke="black" cx="1095.54" cy="-145.95" rx="52.28" ry="18"/>
+<text text-anchor="start" x="1059.04" y="-144.45" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">SPÉCIALISER</text>
+</g>
+<!-- a12&#45;&#45;marche -->
+<g id="edge26" class="edge">
+<title>a12&#45;&#45;marche</title>
+<path fill="none" stroke="black" d="M1089.95,-164.13C1081.92,-190.23 1066.98,-238.84 1056.75,-272.08"/>
+<text text-anchor="middle" x="1070.02" y="-251.74" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a12&#45;&#45;modele -->
+<g id="edge25" class="edge">
+<title>a12&#45;&#45;modele</title>
+<path fill="none" stroke="black" d="M1130.35,-132.35C1148.92,-125.09 1172.21,-115.99 1193.22,-107.78"/>
+<text text-anchor="middle" x="1171.23" y="-105.49" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,1</text>
+</g>
+<!-- a13 -->
+<g id="node30" class="node">
+<title>a13</title>
+<ellipse fill="#ffffff" stroke="black" cx="1327.34" cy="-232.1" rx="40.06" ry="18"/>
+<text text-anchor="start" x="1301.34" y="-230.6" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">ÉMETTRE</text>
+</g>
+<!-- a13&#45;&#45;modele -->
+<g id="edge28" class="edge">
+<title>a13&#45;&#45;modele</title>
+<path fill="none" stroke="black" d="M1317.89,-214.47C1311.94,-203.39 1303.78,-188.19 1295.16,-172.1"/>
+<text text-anchor="middle" x="1298.3" y="-191.08" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a13&#45;&#45;signal -->
+<g id="edge27" class="edge">
+<title>a13&#45;&#45;signal</title>
+<path fill="none" stroke="black" d="M1328.36,-250.17C1329.56,-271.51 1331.63,-308.25 1333.49,-341.17"/>
+<text text-anchor="middle" x="1339.84" y="-317.31" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+<!-- a14 -->
+<g id="node31" class="node">
+<title>a14</title>
+<ellipse fill="#ffffff" stroke="black" cx="1222.95" cy="-554.54" rx="29.37" ry="18"/>
+<text text-anchor="start" x="1205.95" y="-553.04" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">VISER</text>
+</g>
+<!-- a14&#45;&#45;actif -->
+<g id="edge30" class="edge">
+<title>a14&#45;&#45;actif</title>
+<path fill="none" stroke="black" d="M1202.19,-567.33C1176.02,-583.44 1130.72,-611.34 1099.74,-630.42"/>
+<text text-anchor="middle" x="1121.29" y="-623.18" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,n</text>
+</g>
+<!-- a14&#45;&#45;signal -->
+<g id="edge29" class="edge">
+<title>a14&#45;&#45;signal</title>
+<path fill="none" stroke="black" d="M1235.86,-538.29C1247.9,-523.12 1266.69,-499.45 1284.84,-476.58"/>
+<text text-anchor="middle" x="1266.1" y="-485.29" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+<!-- a15 -->
+<g id="node32" class="node">
+<title>a15</title>
+<ellipse fill="#ffffff" stroke="black" cx="1503.4" cy="-377.08" rx="52.96" ry="18"/>
+<text text-anchor="start" x="1466.4" y="-375.58" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">DÉCLENCHER</text>
+</g>
+<!-- a15&#45;&#45;signal -->
+<g id="edge32" class="edge">
+<title>a15&#45;&#45;signal</title>
+<path fill="none" stroke="black" d="M1457.6,-386.27C1436.67,-390.47 1411.78,-395.46 1390.08,-399.81"/>
+<text text-anchor="middle" x="1411.83" y="-400.32" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">0,1</text>
+</g>
+<!-- a15&#45;&#45;trade_simule -->
+<g id="edge31" class="edge">
+<title>a15&#45;&#45;trade_simule</title>
+<path fill="none" stroke="black" d="M1527.67,-361.02C1545.67,-349.1 1570.77,-332.49 1592.59,-318.05"/>
+<text text-anchor="middle" x="1571.2" y="-320.38" font-family="Helvetica,sans-Serif" font-size="11.00" fill="#b00020">1,1</text>
+</g>
+</g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo1OWE4ZGY2My05NjZiLTRhMWQtOGE4Ni0xMjg4ZGM4YTZlOGQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKrt4u+M4Y14FWSkwFo4ZeIAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4M2U2MGYzZS1kZmVhLTRmODgtODY2My01NzY5NWY4ZWE4MDRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoi3E23/gmVcsTOq544Cv8XAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggQLfZ2nh9cn8/cHcjyeLUcdXPB07xYZbMJquu/0IVXsqkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaOeyYVtqJjK7HD/IlX1ydKkAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIE+An0TWWHQmIzdWT39tslxnf+cFoIW1Lff5vGvYFPl2ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GZvIZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjU5YThkZjYzLTk2NmItNGExZC04YTg2LTEyODhkYzhhNmU4ZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmY3ZjgyOTcxLTkwMTItNDJiZi04MDY2LTFlNjhiZGNhNzhlZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBAt9naeH1yfz9wdyPJ4tRx1c8HTvFhlswmq67/QhVeyqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggFHmxM+gcI4YRQ/FSghrutewiE7jXHg+AJzeG4InJmsuiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggPtf45urk9qoxcT+SAxB7zxsQbtZeoXg9e5fLPmGVWDN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQEAn3FS0sqjUwRyFymF4di/DXeNQ0pCQs53ULCX2TYos0sKw8GvS1sCeNt8SWtXUmLGoM4AiyYlEnYc8eWBEAFM=</c2pa:manifest></metadata></svg>

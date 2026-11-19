@@ -1,87 +1,114 @@
 """5. SYSTÈME BIG DATA : GDELT 2.0 sur Google BigQuery.
 
 Table : gdelt-bq.gdeltv2.events_partitioned (événements mondiaux tirés de l'actualité).
-Optimisations documentées :
-  - filtre sur la partition _PARTITIONTIME (on ne lit que quelques jours) ;
-  - projection de 8 colonnes au lieu de SELECT * (stockage en colonnes) ;
-  - filtre pays : US, France et principaux pays de la zone euro (codes FIPS) ;
-  - dry run avant exécution pour afficher les octets scannés.
-Les colonnes de noms d'acteurs (Actor1Name, Actor2Name) ne sont pas lues :
-elles peuvent désigner des personnes.
+La requête est dans sql/gdelt_sentiment_quotidien.sql : sentiment agrégé
+côté serveur, une ligne par jour et par pays.
+
+Garde-fous sur le coût :
+  - dry run (gratuit) : volume scanné estimé AVANT d'exécuter ;
+  - refus si l'estimation dépasse GDELT_MAX_GO (fichier .env) ;
+  - maximum_bytes_billed : BigQuery refuse lui-même au-delà du seuil.
+
+Fichier brut produit : gdelt/<horodatage>_sentiment.csv
+Colonnes : jour, pays, nb_evenements, nb_mentions, ton_moyen, goldstein_moyen
 """
+from datetime import date, datetime, timedelta
+
 import pandas as pd
 
-from .common import N, env
+from .common import Lot, SourceError, env, env_liste, lire_sql, log
 
 TABLE = "gdelt-bq.gdeltv2.events_partitioned"
-PAYS = ("US", "FR", "GM", "IT", "SP", "NL", "BE", "FI")  # codes FIPS (GM = Allemagne)
-PLAFOND_OCTETS = 100 * 10**9  # BigQuery refuse la requête au-delà (quota gratuit : 1 To/mois)
-
-SQL = f"""
-SELECT
-  SQLDATE,
-  ActionGeo_CountryCode AS pays,
-  EventRootCode         AS type_evenement,
-  GoldsteinScale        AS score_goldstein,
-  NumMentions           AS nb_mentions,
-  NumSources            AS nb_sources,
-  AvgTone               AS ton_moyen,
-  SOURCEURL             AS url_source
-FROM `{TABLE}`
-WHERE _PARTITIONTIME >= TIMESTAMP(DATE_SUB(CURRENT_DATE(), INTERVAL 3 DAY))
-  AND ActionGeo_CountryCode IN {PAYS}
-ORDER BY NumMentions DESC
-LIMIT {N}
-"""
+PAYS_DEFAUT = "US,FR,GM,IT,SP,NL,BE"  # codes FIPS (GM = Allemagne, SP = Espagne)
+COLONNES = ["jour", "pays", "nb_evenements", "nb_mentions", "ton_moyen", "goldstein_moyen"]
+GO = 1e9
 
 
-def fetch_sentiment(depuis: str, jusqua: str) -> pd.DataFrame:
-    """Sentiment agrégé par pays et par jour, calculé directement dans BigQuery.
-
-    Mêmes optimisations que SQL ci-dessus. Aucune URL ni nom d'acteur ne sort :
-    seuls des agrégats par pays arrivent dans notre base. Les dates viennent de
-    date.isoformat() côté appelant, jamais d'une saisie.
-    """
+def creer_client():
+    from google.auth.exceptions import DefaultCredentialsError
     from google.cloud import bigquery
 
-    sql = f"""
-    SELECT
-      PARSE_DATE('%Y%m%d', CAST(SQLDATE AS STRING)) AS date_sentiment,
-      ActionGeo_CountryCode AS code_pays,
-      COUNT(*)              AS nb_evenements,
-      SUM(NumMentions)      AS nb_mentions,
-      SUM(AvgTone * NumMentions) / NULLIF(SUM(NumMentions), 0) AS ton_moyen,
-      AVG(GoldsteinScale)   AS goldstein_moyen
-    FROM `{TABLE}`
-    WHERE _PARTITIONTIME >= TIMESTAMP('{depuis}')
-      AND SQLDATE BETWEEN {depuis.replace('-', '')} AND {jusqua.replace('-', '')}
-      AND ActionGeo_CountryCode IN {PAYS}
-    GROUP BY date_sentiment, code_pays
+    projet = env("GCP_PROJECT")
+    if not projet:
+        raise SourceError("BigQuery : GCP_PROJECT absent du fichier .env")
+    try:
+        return bigquery.Client(project=projet)
+    except DefaultCredentialsError:
+        raise SourceError(
+            "BigQuery : identifiants Google absents, lancer `gcloud auth application-default login`"
+        ) from None
+
+
+def preparer_sql(modele: str, debut: date) -> str:
+    """Écrit la date de début dans la requête, en littéral constant.
+
+    BigQuery n'élague les partitions que si le filtre sur _PARTITIONTIME est
+    une expression constante ; on ne passe donc pas la date en paramètre @debut.
+    Pas de risque d'injection : on n'accepte qu'un objet date (jamais un texte),
+    et isoformat() ne produit que des chiffres et des tirets.
     """
-    client = bigquery.Client(project=env("GCP_PROJECT"))
-    dry = client.query(
-        sql, job_config=bigquery.QueryJobConfig(dry_run=True, use_query_cache=False)
-    )
-    print(f"   octets scannés (dry run) : {dry.total_bytes_processed / 1e9:.2f} Go")
-    config = bigquery.QueryJobConfig(maximum_bytes_billed=PLAFOND_OCTETS)
-    return client.query(sql, job_config=config).to_dataframe()
+    if not isinstance(debut, date) or isinstance(debut, datetime):
+        raise SourceError(f"GDELT : date de début invalide {debut!r}")
+    sql = modele.format(debut=debut.isoformat(), debut_int=debut.strftime("%Y%m%d"))
+    # Les commentaires sont retirés : la requête envoyée ne contient que le SQL.
+    return "\n".join(ligne for ligne in sql.splitlines() if not ligne.strip().startswith("--"))
 
 
-def fetch() -> pd.DataFrame:
+def config_requete(pays: list[str], **options):
+    """Les pays restent un paramètre de requête : ils ne servent pas à l'élagage."""
     from google.cloud import bigquery
 
-    client = bigquery.Client(project=env("GCP_PROJECT"))
-
-    t = client.get_table(TABLE)  # métadonnées : gratuit
-    print(f"   volume de la table : {t.num_rows:,} lignes, {t.num_bytes / 1e9:,.0f} Go")
-
-    dry = client.query(
-        SQL, job_config=bigquery.QueryJobConfig(dry_run=True, use_query_cache=False)
+    return bigquery.QueryJobConfig(
+        query_parameters=[bigquery.ArrayQueryParameter("pays", "STRING", pays)],
+        **options,
     )
-    print(f"   octets scannés par la requête (dry run) : {dry.total_bytes_processed / 1e9:.2f} Go")
 
-    return client.query(SQL).to_dataframe()
+
+def estimer_go(client, sql: str, job_config) -> float:
+    """Dry run : volume scanné en Go, sans rien exécuter ni facturer."""
+    job = client.query(sql, job_config=job_config)
+    return job.total_bytes_processed / GO
+
+
+def collecter(jours: int = 30, apercu: bool = False, client=None) -> list[Lot]:
+    from google.api_core.exceptions import GoogleAPIError
+
+    max_go = float(env("GDELT_MAX_GO", "10"))
+    pays = env_liste("GDELT_PAYS", PAYS_DEFAUT)
+    if apercu:
+        jours = min(jours, 3)
+    debut = date.today() - timedelta(days=jours)
+    sql = preparer_sql(lire_sql("gdelt_sentiment_quotidien.sql"), debut)
+
+    try:
+        client = client or creer_client()
+        log.info("GDELT : volume de la table %s", volume_table(client))
+
+        # 1. Estimation à blanc, refus au-delà du seuil
+        go = estimer_go(client, sql, config_requete(pays, dry_run=True, use_query_cache=False))
+        log.info("GDELT : %d jours, %.2f Go scannés estimés (seuil %.1f Go)", jours, go, max_go)
+        if go > max_go:
+            raise SourceError(
+                f"GDELT : requête refusée, {go:.2f} Go estimés > seuil GDELT_MAX_GO={max_go} Go"
+            )
+
+        # 2. Exécution, avec un plafond de facturation contrôlé par BigQuery
+        config = config_requete(pays, maximum_bytes_billed=int(max_go * GO))
+        df = client.query(sql, job_config=config).to_dataframe()
+    except GoogleAPIError as exc:
+        raise SourceError(f"GDELT : erreur BigQuery ({type(exc).__name__}: {str(exc)[:200]})") from None
+
+    if df.empty:
+        raise SourceError("GDELT : aucune ligne renvoyée sur la fenêtre")
+    return [("gdelt", "sentiment", df[COLONNES])]
+
+
+def volume_table(client) -> str:
+    """Taille de la table (métadonnées, gratuit) : preuve du volume big data."""
+    t = client.get_table(TABLE)
+    return f"{t.num_rows:,} lignes, {t.num_bytes / GO:,.0f} Go"
 
 
 if __name__ == "__main__":
-    print(fetch().to_string(index=False))
+    for _, _, df in collecter(apercu=True):
+        print(pd.DataFrame(df).head(10).to_string(index=False))

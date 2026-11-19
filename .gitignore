@@ -1,4 +1,17 @@
+# Secrets
 .env
+
+# Données brutes et journaux d'exécution (régénérés par extract.py)
+data/
+logs/
+
+# Environnement Python
 .venv/
 __pycache__/
-data/
+*.pyc
+.pytest_cache/
+
+# Clés de compte de service Google Cloud (ne jamais versionner)
+*-sa.json
+credentials*.json
+service-account*.json
