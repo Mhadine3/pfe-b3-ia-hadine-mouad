@@ -1,7 +1,7 @@
 # Avancement : jalon du 27 novembre 2026
 
 Projet : système de signaux de trading explicables par IA. Bloc 1, épreuve E1 (C1 à C5).
-Auteur : HADINE Mouad. État au 19 novembre 2026, mis à jour avant le 27.
+Auteur : HADINE Mouad. État au 27 novembre 2026.
 
 En résumé : la chaîne tourne de bout en bout sur les données de test (agrégation, base, API). Le dépôt est poussé sur GitHub et les tests y passent à chaque push. La collecte réelle des 5 sources est faite (19 novembre), les requêtes sont mesurées, et les données réelles sont importées dans PostgreSQL et servies par l'API sous Windows.
 
@@ -59,8 +59,8 @@ J'ai vérifié chaque point par une commande ou un test, avec Python 3.13 et Pos
 
 | Échéance | Action |
 |---|---|
-| avant le 27 novembre | relecture du README par un binôme ; vérification de la longueur du rapport ; mise à jour de ce fichier |
-| du 27 novembre au 4 décembre | compléter les balises du rapport E1 avec mes chiffres réels ; test du README par un binôme sous Windows ; corriger ce qu'il révèle |
+| avant le 27 novembre | mise à jour de ce fichier et de la grille d'autocontrôle : fait le 27 novembre. Relecture du README par un binôme et vérification de la longueur du rapport en PDF : reportées au 4 décembre |
+| du 27 novembre au 4 décembre | compléter la dernière balise du rapport E1 ; vérifier sa longueur en PDF (5 pages maximum) ; test du README par un binôme sous Windows ; corriger ce qu'il révèle |
 | 4 décembre, séance 6 | rapport E1 version 1 dans `docs/` ; base créée depuis le MPD, données réelles importées ; API protégée et documentée |
 | du 4 au 7 décembre | corrections après relecture en binôme ; préparation de l'oral blanc (15 minutes, démonstration de la chaîne) |
 | 7 décembre | oral blanc E1 |
