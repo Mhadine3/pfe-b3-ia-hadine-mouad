@@ -1,7 +1,7 @@
 # Avancement : jalon du 27 novembre 2026
 
 Projet : système de signaux de trading explicables par IA. Bloc 1, épreuve E1 (C1 à C5).
-Auteur : HADINE Mouad. État au 27 novembre 2026.
+Auteur : HADINE Mouad. État au 4 décembre 2026.
 
 En résumé : la chaîne tourne de bout en bout sur les données de test (agrégation, base, API). Le dépôt est poussé sur GitHub et les tests y passent à chaque push. La collecte réelle des 5 sources est faite (19 novembre), les requêtes sont mesurées, et les données réelles sont importées dans PostgreSQL et servies par l'API sous Windows.
 
@@ -31,7 +31,7 @@ J'ai vérifié chaque point par une commande ou un test, avec Python 3.13 et Pos
 |---|---|---|
 | EODHD gratuit : environ un an d'historique seulement | historique court pour Paris et Xetra (les actions US ont le long historique de DoltHub) | je le documente comme une limite ; plan payant hors budget |
 | Veille : pas d'entrée du 19 octobre au 16 novembre. Rattrapage honnête rédigé le 17 novembre (5 lectures datées), sans antidater | la récurrence hebdomadaire (C6, bloc 2) a un trou sur cinq semaines | je reprends une entrée chaque semaine à partir du 23 novembre |
-| Rapport E1 : reste 1 balise (relecture du README par un binôme) ; longueur à vérifier en PDF (5 pages maximum) | C4.4 renforcé par un regard extérieur | relecture en binôme avant le 4 décembre |
+| Rapport E1 : relecture du README par un binôme pas encore faite (écrit tel quel dans le rapport, plus de balise) | C4.4 renforcé par un regard extérieur | relecture en binôme avant l'oral du 7 décembre |
 | README rejoué sous Windows sur mon seul PC | un second poste confirmerait C4.4 | je le fais rejouer par un binôme |
 
 ## Changé depuis le 14 octobre
@@ -60,7 +60,7 @@ J'ai vérifié chaque point par une commande ou un test, avec Python 3.13 et Pos
 | Échéance | Action |
 |---|---|
 | avant le 27 novembre | mise à jour de ce fichier et de la grille d'autocontrôle : fait le 27 novembre. Relecture du README par un binôme et vérification de la longueur du rapport en PDF : reportées au 4 décembre |
-| du 27 novembre au 4 décembre | compléter la dernière balise du rapport E1 ; vérifier sa longueur en PDF (5 pages maximum) ; test du README par un binôme sous Windows ; corriger ce qu'il révèle |
+| du 27 novembre au 4 décembre | dernière balise du rapport E1 remplacée et rapport raccourci à 5 pages en PDF (`docs/rapport_E1.pdf`) : fait le 4 décembre. Test du README par un binôme : reporté avant le 7 décembre |
 | 4 décembre, séance 6 | rapport E1 version 1 dans `docs/` ; base créée depuis le MPD, données réelles importées ; API protégée et documentée |
 | du 4 au 7 décembre | corrections après relecture en binôme ; préparation de l'oral blanc (15 minutes, démonstration de la chaîne) |
 | 7 décembre | oral blanc E1 |
