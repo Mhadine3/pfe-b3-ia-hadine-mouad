@@ -20,7 +20,7 @@ Objectif du bloc 1 : collecter cinq sources de natures différentes, les agrége
 
 ### 1.2 Environnements et contraintes
 
-Je développe en local, avec PostgreSQL sur le même poste (PC portable sous Windows). BigQuery est interrogé dans le cloud. Le code est versionné sur GitHub ; GitHub Actions rejoue l'installation et les tests à chaque push et lance la collecte à la demande. [C1.1]
+Je développe en local, avec PostgreSQL sur le même poste (PC portable sous Windows). BigQuery est interrogé dans le cloud. [C1.1]
 
 Contraintes : coût nul (offres gratuites, plafond de volume sur BigQuery) ; reproductibilité (une machine vierge et le README suffisent, sous Windows, Linux et macOS) ; conditions d'usage des sources (robots.txt et User-Agent identifié pour Wikipedia, quota EODHD, citation de GDELT) ; aucune donnée personnelle collectée ; pas de fuite d'information (une donnée n'est utilisée qu'à partir de sa date de publication). [C1.1]
 
@@ -84,38 +84,42 @@ Mesures produites par `tools/mesurer_requetes.py`. Résultats du 19 novembre 202
 
 ## 4. C3 : règles d'agrégation
 
-Le script d'agrégation lit le dernier fichier brut de chaque source et enchaîne cinq étapes (brut, nettoyé, homogène, agrégé, final), une fonction et un fichier intermédiaire par étape. [C3.1]
+Le script d'agrégation lit le dernier fichier brut de chaque source et enchaîne cinq étapes (brut, nettoyé, homogène, agrégé, final). [C3.1]
 
-Vingt et une règles, fonctions pures testées une par une, suppriment les entrées corrompues, les doublons et les valeurs incohérentes, et homogénéisent dates ISO 8601, types, précisions et libellés (indices, tickers, secteurs GICS, pays). Une valeur obligatoire manquante supprime la ligne ; une valeur facultative reste vide : rien n'est inventé. [C3.1] [C3.3]
+Vingt et une règles, fonctions pures testées une par une, suppriment les entrées corrompues, les doublons et les valeurs incohérentes, et homogénéisent dates ISO 8601, types, précisions et libellés. Une valeur obligatoire manquante supprime la ligne ; une valeur facultative reste vide : rien n'est inventé. [C3.1] [C3.3]
 
-Chaque exécution produit l'impact de chaque règle (lignes avant, après, rejetées) et isole les rejets avec leur motif. Sur les données de test (`tests/fixtures`), qui contiennent chaque défaut, le jeu final compte 31 lignes. [C3.1]
+Chaque exécution produit l'impact de chaque règle (lignes avant, après, rejetées) et isole les rejets avec leur motif. [C3.1]
 
 Le script est versionné ; `IMPORT.md` et `docs/regles_nettoyage.md` donnent dépendances, commandes, enchaînement et, pour chaque règle, quoi, pourquoi, impact et fonction. [C3.2] [C3.3]
 
 ## 5. C4 : base de données et RGPD
 
-La modélisation suit Merise : 21 règles de gestion, dictionnaire des données, MCD de 16 entités et 16 associations, MLD de 18 tables et 18 clés étrangères, puis MPD (`docs/modele_donnees.md`, `docs/mcd.png`, `docs/mld.png`). Le MLD est déduit par les règles de passage puis comparé au MPD, sans écart. [C4.1]
+La modélisation suit Merise : 21 règles de gestion, dictionnaire des données, MCD de 16 entités et 16 associations, MLD de 18 tables et 18 clés étrangères, puis MPD (`docs/modele_donnees.md`). Formalisme respecté : identifiants soulignés, associations nommées par un verbe, cardinalités côté entité, aucune clé étrangère dans le MCD. Le MLD est déduit par les règles de passage (une association n,n devient une table) puis comparé au MPD, sans écart. MCD en annexe (figure 1). [C4.1]
 
 PostgreSQL est choisi au regard du modèle : fortement relationnel, quelques millions de lignes, partagé par l'import et l'API en lecture seule. SQLite, MySQL, MongoDB, TimescaleDB et BigQuery sont écartés, chacun avec sa raison écrite. [C4.3]
 
-Le MPD (`db/schema.sql`) crée la base sans erreur et peut être rejoué. L'import est idempotent : sur les données réelles du 19 novembre, le premier lancement écrit 21 372 lignes dans les tables et 11 346 dans la vue finale  ; le second n'ajoute aucune ligne. Chaque exécution est tracée dans un journal des chargements. `IMPORT.md` et le README donnent dépendances, commandes et ordre. [C4.2] [C4.5] [C4.6] [C4.7]
+Le MPD (`db/schema.sql`) crée la base sans erreur et peut être rejoué. L'import est idempotent : sur les données réelles du 19 novembre, le premier lancement écrit 21 372 lignes dans les tables et 11 346 dans la vue finale  ; le second n'ajoute aucune ligne. `IMPORT.md` et le README donnent dépendances, commandes et ordre. [C4.2] [C4.5] [C4.6] [C4.7]
 
 L'installation (base et API) a été rejouée avec le seul README sur une copie vierge sous Linux. Le job `tests` de GitHub Actions la rejoue à chaque push sur une machine neuve : schéma, import deux fois, tests de l'API. Le 19 novembre, je l'ai rejouée sous Windows sur mon PC (Python 3.14, PostgreSQL 18) jusqu'à l'API sur les données réelles : `/dataset` renvoie les 11 346 lignes avec une clé lecteur, et 401 sans clé. La relecture du README par un binôme sur un autre PC n'a pas encore eu lieu : elle est prévue avant l'oral du 7 décembre. [C4.4]
 
-Le registre (`docs/rgpd.md`) décrit trois traitements avec finalité, base légale, données, personnes, destinataires, transferts, conservation et sécurité. Les données métier ne concernent aucune personne physique, justifié source par source ; le journal de l'API n'écrit qu'une IP tronquée, traitée comme donnée personnelle. [C4.8]
+Le registre (`docs/rgpd.md`) décrit trois traitements. Les données métier ne concernent aucune personne physique ; le journal de l'API n'écrit qu'une IP tronquée, traitée comme donnée personnelle. [C4.8]
 
 Huit procédures de tri précisent quoi, quand, comment, par qui et à quel rythme : fichiers bruts et intermédiaires après 90 jours, journaux de l'API après 180 jours, journal des chargements après 12 mois, contrôle des colonnes, demandes d'accès ou d'effacement, rotation des secrets, contrôle du dépôt. [C4.9] Les traitements automatisés sont réunis dans un script de purge avec mode simulation, à planifier chaque nuit (cron ou Planificateur de tâches) ; les traitements manuels ont leur fréquence écrite. [C4.10]
 
 ## 6. C5 : API REST
 
-L'API (FastAPI) ne fait que lire : rôle limité à la lecture, session en lecture seule. Ses 18 routes servent référentiels, actifs, cours, indicateurs, sentiment, table finale et, pour le bloc 2, signaux et trades. Les listes sont paginées et filtrables. [C5.2]
+L'API (FastAPI) ne fait que lire : rôle et session en lecture seule. Ses 18 routes, toutes en GET, sont documentées une à une : `/sante`, `/moi`, `/marches`, `/pays`, `/places`, `/secteurs`, `/indices`, `/actifs`, `/actifs/{ticker}`, `/actifs/{ticker}/cours`, `/indicateurs`, `/indicateurs/{code}/observations`, `/sentiment`, `/dataset`, `/signaux`, `/trades` (bloc 2), et pour l'admin `/chargements` et `/controles/ecarts-sources`. [C5.1] [C5.5]
 
-L'accès exige une clé d'API dans un en-tête : 401 sans clé, 403 avec une clé de lecteur sur une route d'administration. Seules la route de santé et la documentation sont publiques : elles n'exposent aucune donnée. Le serveur ne garde que l'empreinte des clés. La clé d'API est préférée à JWT et OAuth2, faits pour des utilisateurs humains ou des services tiers. [C5.1]
+L'accès exige une clé d'API dans un en-tête : 401 sans clé, 403 avec une clé de lecteur sur une route d'administration. Seules la route de santé et la documentation sont publiques : elles n'exposent aucune donnée. Le serveur ne garde que l'empreinte des clés. La clé d'API est préférée à JWT et OAuth2, faits pour des utilisateurs humains ou des services tiers. [C5.2] [C5.4]
 
-La documentation suit OpenAPI 3.1, complétée d'exemples et de codes d'erreur, exportée dans `docs/openapi.json` ; `docs/api.md` décrit routes, authentification, autorisation et création des clés. [C5.3] [C5.4] [C5.5]
+La documentation suit OpenAPI 3.1, exportée dans `docs/openapi.json` ; `docs/api.md` décrit routes, authentification, autorisation et création des clés. [C5.1] [C5.2] [C5.3]
 
-OWASP API Top 10 : autorisation par profil, pagination bornée, limitation de débit, champs déclarés, requêtes paramétrées, erreurs sans détail technique, en-têtes de sécurité, CORS fermé. [C5.1]
+OWASP API Top 10 : autorisation par profil, pagination bornée, limitation de débit, requêtes paramétrées, erreurs sans détail technique, en-têtes de sécurité, CORS fermé. [C5.4]
 
 ## 7. Exigences transverses
 
-**Versionnement** : scripts, requêtes, configuration et documentation dans Git ; secrets, données et journaux exclus. [C1.6] [C3.2] **Éco-conception** : requêtes BigQuery minimales, table finale calculée une fois par import, pagination. [C2.3] **Accessibilité** : Markdown structuré, schémas avec texte alternatif et version SVG. [C4.1]
+**Versionnement** : code et documentation dans Git ; secrets, données et journaux exclus. [C1.6] [C3.2] **Éco-conception** : requêtes BigQuery minimales, pagination. [C2.3] **Accessibilité** : Markdown structuré, schémas avec texte alternatif et version SVG. [C4.1]
+
+## Annexe : modèle conceptuel des données
+
+![Figure 1 : MCD Merise, 16 entités et 16 associations. Le MLD est dans docs/mld.png.](mcd.png){width=17cm}

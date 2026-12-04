@@ -29,8 +29,8 @@ Les intitulés reprennent les critères présentés en cours. La numérotation d
 | C4.8 Registre des traitements | `docs/rgpd.md`, section 2 | fait |
 | C4.9 Procédures de tri rédigées | `docs/rgpd.md`, section 3 ; `db/purge_rgpd.py` | fait |
 | C4.10 Traitements de conformité, mode et fréquence | `docs/rgpd.md`, section 4 ; planification dans le README, section 10 | fait |
-| C5.1 Accès restreint par authentification ou autorisation | `api/securite.py`, `tests/test_api.py`, `docs/api.md` section 3 (routes publiques assumées : `/sante` et pages de documentation, sans donnée) | fait |
-| C5.2 Récupération de l'ensemble des données nécessaires | `api/routes/`, `docs/api.md` section 2 | fait |
-| C5.3 Documentation de tous les points de terminaison | `docs/openapi.json`, `docs/api.md` | fait |
-| C5.4 Documentation des règles d'authentification et d'autorisation | `docs/api.md`, sections 3 et 4 | fait |
-| C5.5 Respect d'un standard (OpenAPI) | `docs/openapi.json` (OpenAPI 3.1) | fait |
+| C5.1 Documentation de tous les points de terminaison | `docs/openapi.json`, `docs/api.md` | fait |
+| C5.2 Documentation des règles d'authentification et d'autorisation | `docs/api.md`, sections 3 et 4 | fait |
+| C5.3 Respect d'un standard (OpenAPI) | `docs/openapi.json` (OpenAPI 3.1) | fait |
+| C5.4 Accès restreint par authentification ou autorisation | `api/securite.py`, `tests/test_api.py`, `docs/api.md` section 3 (routes publiques assumées : `/sante` et pages de documentation, sans donnée) | fait |
+| C5.5 Récupération de l'ensemble des données nécessaires | `api/routes/`, `docs/api.md` section 2 | fait |
