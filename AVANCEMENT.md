@@ -60,7 +60,7 @@ J'ai vérifié chaque point par une commande ou un test, avec Python 3.13 et Pos
 | Échéance | Action |
 |---|---|
 | avant le 27 novembre | mise à jour de ce fichier et de la grille d'autocontrôle : fait le 27 novembre. Relecture du README par un binôme et vérification de la longueur du rapport en PDF : reportées au 4 décembre |
-| du 27 novembre au 4 décembre | dernière balise du rapport E1 remplacée et rapport raccourci à 5 pages en PDF (`docs/rapport_E1.pdf`) : fait le 4 décembre. Test du README par un binôme : reporté avant le 7 décembre |
+| du 27 novembre au 4 décembre | dernière balise du rapport E1 remplacée et rapport raccourci à 5 pages en PDF (`docs/rapport_E1.pdf`) : fait le 4 décembre. Relecture croisée faite par Rania Ameur le 4 décembre 2026 (26/28 critères trouvés, C4.1 et C5.1 corrigés en version 2) |
 | 4 décembre, séance 6 | rapport E1 version 1 dans `docs/` ; base créée depuis le MPD, données réelles importées ; API protégée et documentée |
 | du 4 au 7 décembre | corrections après relecture en binôme ; préparation de l'oral blanc (15 minutes, démonstration de la chaîne) |
 | 7 décembre | oral blanc E1 |
