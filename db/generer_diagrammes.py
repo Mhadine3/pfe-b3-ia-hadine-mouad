@@ -226,25 +226,44 @@ def _propriete(p: str) -> str:
     return f"<I>{_e(p)} (calc)</I>" if p in CALCULEES else _e(p)
 
 
-def dot_mcd() -> str:
-    l = ['graph MCD {', '  graph [layout=neato, overlap=false, splines=true, sep="+12",'
-         ' fontname="Helvetica", label="MCD (Merise) : 16 entités, 16 associations ; (calc) = propriété calculée",'
+# MCD réduit, pour le rapport E1 : le cœur univers et cours, identifiants seuls.
+# Extrait des mêmes listes ENTITES et ASSOCIATIONS : il ne peut pas diverger du MCD complet.
+ENTITES_REDUIT = ["marche", "secteur", "indice", "actif", "cours_quotidien", "source_donnees"]
+
+
+def dot_mcd(noms: list[str] | None = None) -> str:
+    entites = [e for e in ENTITES if noms is None or e.nom in noms]
+    associations = [a for a in ASSOCIATIONS if noms is None or all(p.entite in noms for p in a.pattes)]
+    titre = (f"MCD (Merise) : {len(ENTITES)} entités, {len(ASSOCIATIONS)} associations ; (calc) = propriété calculée"
+             if noms is None else
+             f"MCD réduit : {len(entites)} entités sur {len(ENTITES)}, {len(associations)} associations sur "
+             f"{len(ASSOCIATIONS)} (identifiants seuls)")
+    # MCD complet : placement libre (neato) ; MCD réduit : de gauche à droite (dot), plus compact.
+    placement = ('layout=neato, overlap=false, splines=true, sep="+12",' if noms is None else
+                 'layout=dot, rankdir=LR, nodesep=0.2, ranksep=0.3,')
+    l = ['graph MCD {', f'  graph [{placement}'
+         f' fontname="Helvetica", label="{titre}",'
          ' labelloc=t, fontsize=20];',
          '  node [fontname="Helvetica", fontsize=10];', '  edge [fontname="Helvetica", fontsize=11, fontcolor="#B00020"];']
-    for e in ENTITES:
+    for e in entites:
         lignes = "".join(f'<TR><TD ALIGN="LEFT"><U>{_e(i)}</U></TD></TR>' for i in e.identifiant)
-        lignes += "".join(f'<TR><TD ALIGN="LEFT">{_propriete(p)}</TD></TR>' for p in e.proprietes)
+        if noms is None:
+            lignes += "".join(f'<TR><TD ALIGN="LEFT">{_propriete(p)}</TD></TR>' for p in e.proprietes)
         l.append(f'  {e.nom} [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" '
                  f'CELLPADDING="3" BGCOLOR="{COULEURS[e.groupe]}"><TR><TD BGCOLOR="#33475B">'
                  f'<FONT COLOR="white"><B>{_e(e.nom.upper())}</B></FONT></TD></TR>'
                  f'<HR/>{lignes}</TABLE>>];')
-    for i, a in enumerate(ASSOCIATIONS):
+    for i, a in enumerate(associations):
         props = "".join(f"<BR/><FONT POINT-SIZE='9'>{_e(p)}</FONT>" for p in a.proprietes)
         l.append(f'  a{i} [shape=ellipse, style=filled, fillcolor="#FFFFFF", '
                  f'label=<<B>{_e(a.nom)}</B>{props}>];')
-        for p in a.pattes:
+        for k, p in enumerate(a.pattes):
             # la cardinalité est écrite côté entité
-            l.append(f'  a{i} -- {p.entite} [headlabel="{p.cardinalite}", labeldistance=2.2, labelangle=20, len=1.1];')
+            if noms is not None and k == 0:
+                # MCD réduit (dot) : la 1re patte à gauche de l'association, pour une lecture en chaîne
+                l.append(f'  {p.entite} -- a{i} [taillabel="{p.cardinalite}", labeldistance=1.6, labelangle=30];')
+            else:
+                l.append(f'  a{i} -- {p.entite} [headlabel="{p.cardinalite}", labeldistance=2.2, labelangle=20, len=1.1];')
     l.append("}")
     return "\n".join(l)
 
@@ -297,6 +316,7 @@ def main() -> int:
     ecarts = verifier(mld)
     print("  aucun écart" if not ecarts else f"  {ecarts} écart(s)")
     rendre("mcd", dot_mcd())
+    rendre("mcd_reduit", dot_mcd(ENTITES_REDUIT))
     rendre("mld", dot_mld(mld))
     return 1 if ecarts else 0
 

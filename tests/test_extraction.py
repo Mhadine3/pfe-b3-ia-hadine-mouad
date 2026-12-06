@@ -105,7 +105,7 @@ def test_code_sortie_zero_si_tout_va_bien(dossiers, monkeypatch):
 def test_secret_absent_du_journal(dossiers, monkeypatch):
     secret = "CleTresSecrete987"
     monkeypatch.setenv("EODHD_API_KEY", secret)
-    monkeypatch.setenv("DATABASE_URL", "postgresql://mouad:MotDePasse42@localhost/pfe")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://utilisateur:MotDePasse42@localhost/pfe")
 
     def source_bavarde(args):
         logging.getLogger("urllib3").warning("GET /api/eod/AAPL.US?api_token=%s&fmt=json", secret)

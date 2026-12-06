@@ -48,9 +48,9 @@ Accès, volume, licence et données personnelles de chaque source : [`docs/fiche
 
 ```
 extract.py ──► data/raw/ ──► aggregate.py ──► PostgreSQL ──► API REST (uvicorn)
- 5 sources     fichiers       nettoyage,        16 entités      lecture seule,
-               horodatés      homogénéisation,  Merise,         clé d'API,
-               jamais         import sans       dataset_        OpenAPI
+ 5 sources     fichiers       nettoyage,        18 tables,      lecture seule,
+               horodatés      homogénéisation,  18 clés étr.,   clé d'API,
+               jamais         import sans       vue dataset_    OpenAPI
                écrasés        doublon           quotidien
 ```
 
@@ -422,7 +422,7 @@ Résultat écrit dans [`docs/mesures_requetes.md`](docs/mesures_requetes.md). Il
 | [`docs/regles_nettoyage.md`](docs/regles_nettoyage.md) | journal des règles de nettoyage et d'homogénéisation, impacts | C3 |
 | [`docs/modele_donnees.md`](docs/modele_donnees.md) | règles de gestion, MCD, MLD, MPD, choix de PostgreSQL | C4 |
 | [`docs/mcd.png`](docs/mcd.png), [`docs/mcd.svg`](docs/mcd.svg) | schéma du MCD Merise (décrit en texte dans `modele_donnees.md`) | C4 |
-| [`docs/mld.png`](docs/mld.png), [`docs/mld.svg`](docs/mld.svg) | schéma du MLD (liste textuelle dans `modele_donnees.md`) | C4 |
+| [`docs/mld.png`](docs/mld.png), [`docs/mld.svg`](docs/mld.svg) | schéma du MLD : 18 tables, 18 clés étrangères (liste textuelle dans `modele_donnees.md`) | C4 |
 | [`db/schema.sql`](db/schema.sql) | modèle physique (MPD) | C4 |
 | [`IMPORT.md`](IMPORT.md) | création de la base et import : dépendances, commandes, ordre | C4 |
 | [`docs/rgpd.md`](docs/rgpd.md) | registre des traitements, procédures de tri, fréquences | C4 |

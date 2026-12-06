@@ -1,0 +1,26 @@
+graph MCD {
+  graph [layout=dot, rankdir=LR, nodesep=0.2, ranksep=0.3, fontname="Helvetica", label="MCD réduit : 6 entités sur 16, 5 associations sur 16 (identifiants seuls)", labelloc=t, fontsize=20];
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=11, fontcolor="#B00020"];
+  marche [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8F1FB"><TR><TD BGCOLOR="#33475B"><FONT COLOR="white"><B>MARCHE</B></FONT></TD></TR><HR/><TR><TD ALIGN="LEFT"><U>code_marche</U></TD></TR></TABLE>>];
+  secteur [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8F1FB"><TR><TD BGCOLOR="#33475B"><FONT COLOR="white"><B>SECTEUR</B></FONT></TD></TR><HR/><TR><TD ALIGN="LEFT"><U>code_secteur</U></TD></TR></TABLE>>];
+  indice [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8F1FB"><TR><TD BGCOLOR="#33475B"><FONT COLOR="white"><B>INDICE</B></FONT></TD></TR><HR/><TR><TD ALIGN="LEFT"><U>code_indice</U></TD></TR></TABLE>>];
+  source_donnees [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8F1FB"><TR><TD BGCOLOR="#33475B"><FONT COLOR="white"><B>SOURCE_DONNEES</B></FONT></TD></TR><HR/><TR><TD ALIGN="LEFT"><U>code_source</U></TD></TR></TABLE>>];
+  actif [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EAF6EA"><TR><TD BGCOLOR="#33475B"><FONT COLOR="white"><B>ACTIF</B></FONT></TD></TR><HR/><TR><TD ALIGN="LEFT"><U>id_actif</U></TD></TR></TABLE>>];
+  cours_quotidien [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EAF6EA"><TR><TD BGCOLOR="#33475B"><FONT COLOR="white"><B>COURS_QUOTIDIEN</B></FONT></TD></TR><HR/><TR><TD ALIGN="LEFT"><U>id_cours</U></TD></TR></TABLE>>];
+  a0 [shape=ellipse, style=filled, fillcolor="#FFFFFF", label=<<B>RATTACHER</B>>];
+  actif -- a0 [taillabel="1,1", labeldistance=1.6, labelangle=30];
+  a0 -- marche [headlabel="0,n", labeldistance=2.2, labelangle=20, len=1.1];
+  a1 [shape=ellipse, style=filled, fillcolor="#FFFFFF", label=<<B>CLASSER</B>>];
+  actif -- a1 [taillabel="0,1", labeldistance=1.6, labelangle=30];
+  a1 -- secteur [headlabel="0,n", labeldistance=2.2, labelangle=20, len=1.1];
+  a2 [shape=ellipse, style=filled, fillcolor="#FFFFFF", label=<<B>APPARTENIR</B><BR/><FONT POINT-SIZE='9'>date_debut</FONT><BR/><FONT POINT-SIZE='9'>date_fin</FONT>>];
+  actif -- a2 [taillabel="0,n", labeldistance=1.6, labelangle=30];
+  a2 -- indice [headlabel="1,n", labeldistance=2.2, labelangle=20, len=1.1];
+  a3 [shape=ellipse, style=filled, fillcolor="#FFFFFF", label=<<B>CONCERNER</B>>];
+  cours_quotidien -- a3 [taillabel="1,1", labeldistance=1.6, labelangle=30];
+  a3 -- actif [headlabel="0,n", labeldistance=2.2, labelangle=20, len=1.1];
+  a4 [shape=ellipse, style=filled, fillcolor="#FFFFFF", label=<<B>PROVENIR</B>>];
+  cours_quotidien -- a4 [taillabel="1,1", labeldistance=1.6, labelangle=30];
+  a4 -- source_donnees [headlabel="0,n", labeldistance=2.2, labelangle=20, len=1.1];
+}
