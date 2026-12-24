@@ -5,6 +5,14 @@ Auteur : **HADINE Mouad**.
 
 Ce README suffit pour installer et faire tourner le projet sur une machine vierge, sous Windows, Linux ou macOS. Les commandes sont données pour les deux familles de systèmes quand elles diffèrent.
 
+## En bref
+
+- **Problème** : produire chaque jour un signal d'achat ou de vente explicable, à partir des prix, de la macroéconomie et de l'actualité.
+- **Solution** : une chaîne de données complète, de la collecte à l'API. 5 sources (API REST, fichiers CSV, scraping, SQL, BigQuery) alimentent une base PostgreSQL de 18 tables.
+- **Résultat** : 11 346 lignes servies par une API REST en lecture seule, protégée par clé. La requête BigQuery est passée de 400 Go à 0,19 Go lus.
+- **Stack** : Python, PostgreSQL, FastAPI, BigQuery, pytest, GitHub Actions.
+- **État** : bloc 1 (données) terminé. Le modèle de prédiction XGBoost (bloc 2) n'est pas encore développé.
+
 ## Sommaire
 
 1. [Le projet](#1-le-projet)
